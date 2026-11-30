@@ -14,6 +14,10 @@
     is misconfigured (should be `/<sn>/data`); fix pending in the Scout settings. Gateway logs these as `unknown` + 404.
   - Same messages on both paths: 2026-11-30 1196 data / 4058 health on each path, one-to-one.
 - MQTT and HTTP run simultaneously [verified: user, 2026-11-26].
+- GET logs (C2 pull): scout-gateway serves `/api/cuas/devices/logs?device=<sn>&since=…Z&until=…Z` on 127.0.0.1:8102,
+  same contract as the ADS-B `log_api.py`; the C2 reaches it through sensor-hub (Pi :8090). Login: repo
+  `config/service.json` → `logs_api` {username, password}; empty = `cuas_<sn>` / `c2lynx_<sn>` (in use on 2026-11-30);
+  applied by `make restart`. Not the same login as `log_upload` (Pi → C2 POST) [verified: DroneTag_Integration repo].
 - SAPIENT: native output; Scout connects as TCP client to the fusion node (harness SDA or our server).
   node_id `d05e1c85-95ce-55d5-9176-4813e8a43653`, constant across reconnects; name "Dronetag Scout D189C831D0375A719A",
   short_name "SCOUT-719A" [verified: Registration via SapientTap, 2026-11-26].

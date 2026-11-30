@@ -34,4 +34,5 @@ Each code repo stays independent; only knowledge lives here.
 - Own SAPIENT fusion-node server: being built on the PC agent.
 - ADS-B SAPIENT node on the Pi: enabled; accepted by the harness on TCP :14101 (2026-11-30), stopped after a network stall hit the harness burst bug (`sensors/adsb.md`, `test-harness.md`).
 - Dstl Test Harness: installed and working without PostgreSQL, with a logging tap per sensor (`test-harness.md`).
+- GET logs: sensor-hub on the Pi :8090 routes the C2's pull to ADS-B and Scout; both on default logins; reachability from the internet C2 open (`system-overview.md`).
 - c2lynx SAPIENT support: not yet.

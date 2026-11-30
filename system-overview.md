@@ -6,6 +6,7 @@
 | Dronetag Scout | field, LAN | Remote ID receiver (BT4/5 LR, Wi-Fi Beacon/NAN) | outputs: MQTT, HTTP, SAPIENT (also Cloud v2, TAK, FlytBase, SafeSky — not used) |
 | ADS-B service | Raspberry Pi (`pi5-adsb-01`) | readsb + own MQTT publisher | existing, independent service [verified: health capture 2026-11-10] |
 | Scout gateway / SAPIENT server | PC agent's repo | receives Scout data; SAPIENT fusion-node server for testing | in development |
+| sensor-hub | Raspberry Pi (same Pi), repo `sensor-hub` | single C2 entry point for GET logs on `0.0.0.0:8090`; routes `?device=<serial>` to that sensor's logs API (127.0.0.1:81xx) per `config/sensors.json` | working: `PI5-ADSB-01` → :8101, `D189C831D0375A719A` → :8102 [verified: repo, 2026-11-30] |
 | scout-gateway | Raspberry Pi (same Pi as ADS-B), repo `DroneTag_Integration` | receives Scout MQTT (own Mosquitto :1884) + HTTP (:8095), raw logs, status page :8096, logs API 127.0.0.1:8102 behind sensor-hub :8090, log upload to C2 every 30 min | adapter/dedup/C2 publishing not started [verified: repo, 2026-11-30] |
 | ADS-B SAPIENT node | Pi agent's repo | turns ADS-B data into a SAPIENT sensor node | starting |
 | c2lynx | command center, **internet-hosted since 2026-11-30** (was LAN 192.168.1.81) | C2; consumes JSON over MQTT + HTTP log uploads | SAPIENT fusion-node support pending; host name in each sensor repo's config, not here |
@@ -19,6 +20,11 @@
   Port 8090 on the command center is filtered from the Pi network (timeouts) — do not use it.
 - Inbound (command center → Pi GET logs): sensor-hub on the Pi :8090 is LAN-only; how the internet-hosted C2 reaches it
   (port forward, VPN, Tailscale) is an open question.
+- sensor-hub behaviour [verified: sensor-hub repo, ADR 0001]: forwards path, raw query and `Authorization` unchanged and
+  relays status, body, `Content-Type`, `WWW-Authenticate` unchanged; holds **no credentials**. Own answers only: 400 for
+  missing/repeated/unknown `device` (before any login check), 404/405, 502 sensor unreachable, 504 sensor slower than
+  `timeout_s`. Every 401 and other 400 comes from the sensor. Sensor logs APIs bind 127.0.0.1 on 8101–8199; adding a
+  sensor = implement the contract (hub `docs/contract.md`) + one `sensors.json` entry + `make reload` (SIGHUP, no restart).
 - A server port accepts many clients; two server programs cannot listen on the same port of one host.
 - `127.0.0.1` binds only to the same machine; LAN access needs the LAN IP or `0.0.0.0` plus firewall rules.
 - Check ports before binding: `ss -ltnp`. Typical readsb/web ports to avoid on the Pi: 30002/30003/30005, 80/8080/8504 [inferred: general knowledge, not checked on this Pi].
