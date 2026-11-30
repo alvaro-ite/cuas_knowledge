@@ -2,6 +2,8 @@
 
 Repo: github.com/dstl/BSI-Flex-335-v2-Test-Harness. Status: installed and working on the Windows test PC (2026-11-26),
 real Scout connected through it. Building a sensor that connects to it: `sapient-sensor-node.md`.
+Operator guide (start the receiver, connect Scout and ADS-B Pi, read the output, troubleshoot): harness repo
+`docs/SAPIENT_Receiver_Operator_Guide.pdf`, rebuilt from `docs/src/build_receiver_guide.py`.
 
 ## Constraints [verified: repo README unless tagged]
 - Windows only; .NET 6 SDK (6.0.428 installed); PostgreSQL 12 exactly if a database is used.
@@ -39,6 +41,11 @@ Data Agents are servers; simulators/sensors are clients.
 - SDA drops reports from a node_id that has not registered with it; drops all reports after a non-ULID report_id;
   treats a client as gone after 60 s without data (`DisconnectIntervalSecs`); computes latency from the envelope timestamp [verified: SDA code].
 - Validators reject numeric 0 where they use `NotEmpty` (ENU east/north rate, Duration value) [verified: Validation/*.cs].
+- **Burst bug**: the receive loops read into a 9000-byte buffer; when ≥ 9000 bytes are waiting, the whole buffer is discarded
+  (logged "Bytes received: 0") and the length-prefix parser loses sync for good → that connection forwards nothing until it is
+  closed and reopened [verified: SapientServerClientHandler.cs / SapientClient.cs receive loops, ByteDataMessageBuilder.cs;
+  ADS-B session 2026-11-30]. Triggered when a sensor's backlog arrives at once after a network stall. Recovery: restart the
+  sensor's tap (sensor reconnects). Unpatched as of 2026-11-30.
 - Full sensor-facing rule list: `sapient-sensor-node.md`.
 
 ## SapientTap (local tool, harness repo `Tools/SapientTap/`, untracked)

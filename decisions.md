@@ -2,6 +2,10 @@
 
 Format: `YYYY-MM-DD – topic – decision/status – source`
 
+- 2026-11-30 – ADS-B → harness first run – Registration accepted; 135 detections + 88 status reports reached the DMM with no validation errors until 10:14 local. Then the Pi→PC TCP stream stalled 14 min (no Wi-Fi drop logged on the PC), the backlog arrived in bursts and hit the harness burst bug (test-harness.md): the ADS-B SDA forwarded nothing after that. Not a Pi message-format problem. – tap log sapient_tap_20261130-092835.jsonl, Log-SDA 14006.
+
+- 2026-11-30 – Operator guide – PDF for running the harness as SAPIENT receiver for Scout (:14100) and ADS-B Pi (:14101), in the harness repo `docs/`. The Pi's `sapient/` code was not on GitHub (origin/main) on this date, so the guide does not name the Pi's target-address config keys. – harness repo docs/.
+
 - 2026-11-26 – ADS-B SAPIENT node – implemented inside the Pi's main.py (folder `sapient/`, off by default), same records as MQTT; node_id `c6992234-fd97-4959-95c3-fd06f68be85a`; harness acceptance test pending. – Raspberry_FlightRadar sapient/.
 - 2026-11-26 – Knowledge repo name – folder and GitHub repo are `cuas_knowledge` (underscore); an import of `../cuas-knowledge/README.md` loads nothing → use the underscore path in each repo's CLAUDE.md.
 - 2026-11-26 – Sensor node guide – new `sapient-sensor-node.md`: ports, session, harness validation rules, acceptance test for our own sensor nodes. – harness code + captures.
