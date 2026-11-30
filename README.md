@@ -28,8 +28,8 @@ Each code repo stays independent; only knowledge lives here.
 4. Don't put code, credentials, IPs of production systems or secrets here. Describe interfaces, not implementations.
 5. Keep files short. Remove facts that are no longer true (and note it in `decisions.md`).
 
-## Current status (2026-11-26)
-- Scout → MQTT and HTTP: working, continuous detections.
+## Current status (2026-11-30)
+- Scout → MQTT and HTTP: working, continuous detections; HTTP data URL still misconfigured in the Scout; Scout log upload to the internet C2 fails with 401 (`sensors/scout.md`, `decisions.md`).
 - Scout → SAPIENT: works end to end through the Dstl harness; DetectionReports only while the drone moves → static drones are not reported. Confirmation pending (`sensors/scout.md`).
 - Own SAPIENT fusion-node server: being built on the PC agent.
 - ADS-B SAPIENT node on the Pi: enabled; accepted by the harness on TCP :14101 (2026-11-30), stopped after a network stall hit the harness burst bug (`sensors/adsb.md`, `test-harness.md`).

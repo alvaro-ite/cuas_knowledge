@@ -6,6 +6,7 @@
 | Dronetag Scout | field, LAN | Remote ID receiver (BT4/5 LR, Wi-Fi Beacon/NAN) | outputs: MQTT, HTTP, SAPIENT (also Cloud v2, TAK, FlytBase, SafeSky — not used) |
 | ADS-B service | Raspberry Pi (`pi5-adsb-01`) | readsb + own MQTT publisher | existing, independent service [verified: health capture 2026-11-10] |
 | Scout gateway / SAPIENT server | PC agent's repo | receives Scout data; SAPIENT fusion-node server for testing | in development |
+| scout-gateway | Raspberry Pi (same Pi as ADS-B), repo `DroneTag_Integration` | receives Scout MQTT (own Mosquitto :1884) + HTTP (:8095), raw logs, status page :8096, logs API 127.0.0.1:8102 behind sensor-hub :8090, log upload to C2 every 30 min | adapter/dedup/C2 publishing not started [verified: repo, 2026-11-30] |
 | ADS-B SAPIENT node | Pi agent's repo | turns ADS-B data into a SAPIENT sensor node | starting |
 | c2lynx | command center, **internet-hosted since 2026-11-30** (was LAN 192.168.1.81) | C2; consumes JSON over MQTT + HTTP log uploads | SAPIENT fusion-node support pending; host name in each sensor repo's config, not here |
 | Dstl Test Harness | Windows test PC, closed LAN | SAPIENT compliance + stand-in for c2lynx / sensors | see `test-harness.md` |
@@ -26,7 +27,7 @@
 | topic | publisher | source |
 |---|---|---|
 | `cuas/devices/DronetagScout/data` | Scout | [verified: capture Antena2.json] |
-| `cuas/devices/D189C831D0375A719A/data` | Scout (serial in topic) | [verified: MQTT log 2026-11-26] — topic changed or configurable |
+| `cuas/devices/D189C831D0375A719A/{data,health}` | Scout (serial in topic), on the Pi's dedicated Mosquitto :1884 | [verified: scout-gateway logs 2026-11-19..30] — topic is configurable in the Scout |
 | `cuas/devices/PI5-ADSB-01/data` | ADS-B service | [verified: QoS 1 PUBACK Success on the command center broker, 2026-11-30] |
 | `cuas/devices/PI5-ADSB-01/health` | ADS-B service (retained) | [verified: same test] |
 | `c2lynx/adsb/v1/pi5-adsb-01/{aircraft,health}` | ADS-B service until mid-November | no longer used |

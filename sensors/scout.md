@@ -1,9 +1,18 @@
 # Dronetag Scout
 
 ## Outputs
-- MQTT: working, continuous detections. Topic `cuas/devices/DronetagScout/data` [verified: Antena2.json];
-  on 2026-11-26 the topic was `cuas/devices/D189C831D0375A719A/data` (serial number) → topic changed or configurable [verified: MQTT log pasted by user].
-- HTTP: working, continuous detections. Route/format: record here [TBD by PC agent].
+- MQTT: working, continuous detections. Topics `cuas/devices/<sn>/data` and `cuas/devices/<sn>/health`
+  (sn `D189C831D0375A719A`), continuously since 2026-11-19 [verified: scout-gateway raw logs `logs/mqtt/`].
+  The older capture used `cuas/devices/DronetagScout/data` [verified: Antena2.json] → topic is configurable in the Scout.
+- HTTP: working, continuous detections [verified: scout-gateway raw logs `logs/http/`, 2026-11-19..30]:
+  - Client `User-Agent: Dronetag-SCOUT/4.4.0`, `Content-Type: application/json+odid`, HTTP Basic auth supported,
+    one JSON message per POST (no batching seen).
+  - Reachability probe: `HEAD /` every ~25 s with empty body; if it gets 404 the Scout sends no POSTs at all.
+    Answer it 200.
+  - Health: `POST <configured health URL>` (we use `/<sn>/health`); body identical to the MQTT health message.
+  - Data: body identical to the MQTT data message. On our Scout it arrives as `POST /` because its data URL
+    is misconfigured (should be `/<sn>/data`); fix pending in the Scout settings. Gateway logs these as `unknown` + 404.
+  - Same messages on both paths: 2026-11-30 1196 data / 4058 health on each path, one-to-one.
 - MQTT and HTTP run simultaneously [verified: user, 2026-11-26].
 - SAPIENT: native output; Scout connects as TCP client to the fusion node (harness SDA or our server).
   node_id `d05e1c85-95ce-55d5-9176-4813e8a43653`, constant across reconnects; name "Dronetag Scout D189C831D0375A719A",
@@ -26,9 +35,18 @@
   → the Scout's configured position is probably wrong [inferred].
 - MQTT `registration` field = drone maker/model lookup (e.g. DJI / M350 RTK), not SAPIENT [verified: MQTT log 2026-11-26].
 
+## Health message [verified: scout-gateway logs, 2026-11-30]
+- Every ~10 s on both paths: `sn`, `timestamp` (epoch s), `receivers`, `last_observation`, `gnss_available`,
+  `gnss_position` [lat, lon], `gnss_static`, `gnss_satellites`, `gnss_altitude`, `gsm`, `sensors[]`
+  (per receiver module: `id`, `uid`, `source`, `state`, `tech: RemoteID`, `messages`, `filtered`, `last_message_at`).
+- Our Scout has 3 modules: Wi-Fi (`RW1`), ESP32 and nRF52 (both `RD1`); the nRF52 reports 0 messages.
+
 ## Observed MQTT payload facts [verified: Antena2.json]
 - Same drone reported by several Scout modules (different `recv_id` / `module_type`, per-module `counter`) → dedup needed.
-  Provisional key: (UASID, Location.Timestamp).
+- Cross-path dedup (MQTT vs HTTP): the same message can carry `odid.*.Timestamp` 100 ms apart on the two paths
+  (32/982), so `(UASID, Location.Timestamp)` does **not** work across paths. Message identity that works:
+  data `(sn, mac, counter, recv_id, module_id, msg_type)` within ±5 s of reception (981/982; `counter` wraps 0–255,
+  repeats ≥18 s apart); health `(sn, timestamp)` [verified: scout-gateway logs 2026-11-19..24]. Track-level dedup still open.
 - `Location.Timestamp` has no timezone, with `TimestampEstimated: true`; treated as UTC [inferred, not confirmed].
 - Altitudes inconsistent in sample (AltitudeBaro 105, AltitudeGeo 5, Height 5, HeightType 0) → keep all, don't correct.
 - Fields with undocumented meaning: `msg_type` (15 seen), `module_type`, `tech` (`WB` seen). (`registration`: see below.)
