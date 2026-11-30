@@ -2,6 +2,7 @@
 
 Format: `YYYY-MM-DD – topic – decision/status – source`
 
+- 2026-11-30 – ADS-B SAPIENT stall fix – applied on the Pi: 16 KB send buffer + TCP_USER_TIMEOUT 20 s + 1 s send timeout → a stall drops the connection, then reconnect, re-register, current state; no backlog burst. Periodic re-registration not adopted for now. Harness burst bug itself still unpatched (PC side). – Raspberry_FlightRadar sapient/client.py.
 - 2026-11-30 – ADS-B SAPIENT, Pi side of the stall – Pi socket to the tap stayed open throughout (63 retransmissions, all acked), so the Pi never reconnected or re-registered; its kernel send buffer held the 14-min backlog and released it as the burst. Pi fix proposed (pending decision): TCP_USER_TIMEOUT + small send buffer so a stall ends in reconnect + re-register + current state instead of a backlog. Also: single positions on SBS :30003 never reach aircraft.json (readsb reliability filter); poor reception with current antenna. – sensors/adsb.md.
 - 2026-11-30 – ADS-B → harness first run – Registration accepted; 135 detections + 88 status reports reached the DMM with no validation errors until 10:14 local. Then the Pi→PC TCP stream stalled 14 min (no Wi-Fi drop logged on the PC), the backlog arrived in bursts and hit the harness burst bug (test-harness.md): the ADS-B SDA forwarded nothing after that. Not a Pi message-format problem. – tap log sapient_tap_20261130-092835.jsonl, Log-SDA 14006.
 

@@ -18,9 +18,11 @@ the `c2lynx/adsb/v1/...` topics below are from the 2026-11-10 captures and no lo
 - Config keys (Pi repo `pi-config/config.json`, applied with `./update`): `sapient.enabled`, `sapient.host`, `sapient.port`
   (test PC tap :14101), `sapient.node_id`, `sapient.ack_timeout_seconds`, `sapient.reconnect_max_seconds`. Message
   contents: `sapient/messages.py`. Log of every message in and out: `logs/sapient-YYYY-MM-DD.jsonl` on the Pi.
-- The client only notices a problem when the TCP connection fails. It re-registers only after a reconnect, never on a
-  connection that stays open. No timeout on unacknowledged data → during a network stall the kernel send buffer
-  keeps the backlog and delivers it later in one burst (cause of the burst-bug trigger, see below) [verified: client.py].
+- Stall handling (since 2026-11-30): socket send buffer 16 KB (`sapient.send_buffer_bytes`) and TCP_USER_TIMEOUT 20 s
+  (`sapient.stall_timeout_seconds`); a send blocked > 1 s also drops the connection. A stall therefore ends in
+  reconnect → Registration → current state once, never in a delayed backlog burst. Re-registration happens only after a
+  reconnect (no periodic re-registration, by decision) [verified: client.py + test with a fake node that stops reading].
+  Before this fix the kernel send buffer held the 14-min backlog of the first run and released it as one burst.
 
 ## First harness run (2026-11-30)
 - Accepted (RegistrationAck 0.3–4 s); no Error messages ever returned [verified: logs/sapient-2026-11-30.jsonl].
