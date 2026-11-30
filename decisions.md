@@ -2,6 +2,7 @@
 
 Format: `YYYY-MM-DD – topic – decision/status – source`
 
+- 2026-11-30 – ADS-B SAPIENT, Pi side of the stall – Pi socket to the tap stayed open throughout (63 retransmissions, all acked), so the Pi never reconnected or re-registered; its kernel send buffer held the 14-min backlog and released it as the burst. Pi fix proposed (pending decision): TCP_USER_TIMEOUT + small send buffer so a stall ends in reconnect + re-register + current state instead of a backlog. Also: single positions on SBS :30003 never reach aircraft.json (readsb reliability filter); poor reception with current antenna. – sensors/adsb.md.
 - 2026-11-30 – ADS-B → harness first run – Registration accepted; 135 detections + 88 status reports reached the DMM with no validation errors until 10:14 local. Then the Pi→PC TCP stream stalled 14 min (no Wi-Fi drop logged on the PC), the backlog arrived in bursts and hit the harness burst bug (test-harness.md): the ADS-B SDA forwarded nothing after that. Not a Pi message-format problem. – tap log sapient_tap_20261130-092835.jsonl, Log-SDA 14006.
 
 - 2026-11-30 – Operator guide – PDF for running the harness as SAPIENT receiver for Scout (:14100) and ADS-B Pi (:14101), in the harness repo `docs/`. The Pi's `sapient/` code was not on GitHub (origin/main) on this date, so the guide does not name the Pi's target-address config keys. – harness repo docs/.

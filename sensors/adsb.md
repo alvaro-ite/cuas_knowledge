@@ -5,7 +5,7 @@ readsb + own MQTT publisher (`main.py`, systemd `c2lynx-adsb`) on the Pi, source
 Current topics `cuas/devices/PI5-ADSB-01/data` and `/health` [verified: pi-config/config.json 2026-11-26];
 the `c2lynx/adsb/v1/...` topics below are from the 2026-11-10 captures and no longer used.
 
-## SAPIENT node (implemented 2026-11-26, off by default, not yet tested against the harness)
+## SAPIENT node (implemented 2026-11-26; enabled and first run against the harness 2026-11-30)
 - Runs inside `main.py` (repo folder `sapient/`): every aircraft record and health message published on MQTT is
   also sent over SAPIENT, so content and timing match MQTT [verified: Raspberry_FlightRadar sapient/client.py].
 - node_id **`c6992234-fd97-4959-95c3-fd06f68be85a`** (fixed). Target: harness tap TCP :14101. Switch: `sapient.enabled`.
@@ -15,6 +15,31 @@ the `c2lynx/adsb/v1/...` topics below are from the 2026-11-10 captures and no lo
   (z = altitude_geom_m), ENU velocity omitted when speed is 0, confidence 0.9, class `Air Vehicle`, rest in object_info.
   Records without position are skipped. StatusReport per health message, INFO_UNCHANGED when unchanged, node_location set.
 - Not queued while disconnected; after each RegistrationAck: last StatusReport + current aircraft once. GOODBYE on stop.
+- Config keys (Pi repo `pi-config/config.json`, applied with `./update`): `sapient.enabled`, `sapient.host`, `sapient.port`
+  (test PC tap :14101), `sapient.node_id`, `sapient.ack_timeout_seconds`, `sapient.reconnect_max_seconds`. Message
+  contents: `sapient/messages.py`. Log of every message in and out: `logs/sapient-YYYY-MM-DD.jsonl` on the Pi.
+- The client only notices a problem when the TCP connection fails. It re-registers only after a reconnect, never on a
+  connection that stays open. No timeout on unacknowledged data → during a network stall the kernel send buffer
+  keeps the backlog and delivers it later in one burst (cause of the burst-bug trigger, see below) [verified: client.py].
+
+## First harness run (2026-11-30)
+- Accepted (RegistrationAck 0.3–4 s); no Error messages ever returned [verified: logs/sapient-2026-11-30.jsonl].
+- Pi side of the 10:14 local stall: the TCP connection to the tap never closed (same socket 08:30 → 11:00+), 63 TCP
+  retransmissions, all bytes eventually acked; the client kept sending (2 StatusReports/min + detections) with valid,
+  increasing ULIDs. Harness side: backlog burst → harness burst bug (`../test-harness.md`) [verified: ss -ti on the Pi].
+- Positions: readsb publishes a position in aircraft.json only after several consistent position messages
+  (`--json-reliable`, default 1); single isolated positions seen on SBS port 30003 never reach main.py, so SAPIENT
+  sends nothing for that aircraft. At most one record per aircraft per second (aircraft.json written and polled every 1 s)
+  [verified: SBS capture vs logs/data-2026-11-30.jsonl].
+- Reception is poor with the current antenna placement: ~100 accepted messages/min, noise −32 dBFS, signal −22 dBFS;
+  aircraft ~8 km away delivered only one position [verified: /run/readsb/stats.json 2026-11-30].
+
+## HTTP channels on the Pi (besides MQTT and SAPIENT)
+- POST: `log_uploader.py` uploads `{"health": [...], "data": [...]}` log lines (`attempted_at`, `topic`, `sent`, `payload`)
+  every 30 min to the command center's `/api/cuas/devices/logs/<serial>`; backlog resent in 30-min slices.
+- GET: `log_api.py` serves `/api/cuas/devices/logs?device=<serial>&since=…Z&until=…Z` (Basic auth, half-open window,
+  400 on any other parameter). Bind/port in `config.json` → `log_api` (on 2026-11-30: 127.0.0.1:8101, local only).
+  Interface details: Pi repo `docs/CONNECTION.md`.
 
 ## Observed data [verified: received-2026-11-10.jsonl, health-2026-11-10.jsonl]
 - Aircraft topic `c2lynx/adsb/v1/pi5-adsb-01/aircraft`; envelope fields `kind`, `source_id`, `sent_at`.
