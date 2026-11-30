@@ -7,11 +7,17 @@
 | ADS-B service | Raspberry Pi (`pi5-adsb-01`) | readsb + own MQTT publisher | existing, independent service [verified: health capture 2026-11-10] |
 | Scout gateway / SAPIENT server | PC agent's repo | receives Scout data; SAPIENT fusion-node server for testing | in development |
 | ADS-B SAPIENT node | Pi agent's repo | turns ADS-B data into a SAPIENT sensor node | starting |
-| c2lynx | command center | C2; today consumes JSON over MQTT | SAPIENT fusion-node support pending |
+| c2lynx | command center, **internet-hosted since 2026-11-30** (was LAN 192.168.1.81) | C2; consumes JSON over MQTT + HTTP log uploads | SAPIENT fusion-node support pending; host name in each sensor repo's config, not here |
 | Dstl Test Harness | Windows test PC, closed LAN | SAPIENT compliance + stand-in for c2lynx / sensors | see `test-harness.md` |
 
 ## Network
-- Everything is on a **local network (LAN)**, not the internet. Clients connect to server IP:port.
+- Sensors, Pi and test PC are on a **local network (LAN)**. Since 2026-11-30 the command center (c2lynx) is on the
+  internet; the Pi reaches it outbound through the office router.
+- Command-center ports as seen from the Pi network [verified: connect tests 2026-11-30]: MQTT **1883 plain** (in use),
+  8883 MQTT over TLS (valid public certificate, offered, not used yet), HTTPS **443** for the log upload (URL without port).
+  Port 8090 on the command center is filtered from the Pi network (timeouts) — do not use it.
+- Inbound (command center → Pi GET logs): sensor-hub on the Pi :8090 is LAN-only; how the internet-hosted C2 reaches it
+  (port forward, VPN, Tailscale) is an open question.
 - A server port accepts many clients; two server programs cannot listen on the same port of one host.
 - `127.0.0.1` binds only to the same machine; LAN access needs the LAN IP or `0.0.0.0` plus firewall rules.
 - Check ports before binding: `ss -ltnp`. Typical readsb/web ports to avoid on the Pi: 30002/30003/30005, 80/8080/8504 [inferred: general knowledge, not checked on this Pi].
@@ -21,10 +27,18 @@
 |---|---|---|
 | `cuas/devices/DronetagScout/data` | Scout | [verified: capture Antena2.json] |
 | `cuas/devices/D189C831D0375A719A/data` | Scout (serial in topic) | [verified: MQTT log 2026-11-26] — topic changed or configurable |
-| `c2lynx/adsb/v1/pi5-adsb-01/aircraft` | ADS-B service | [verified: received-2026-11-10.jsonl] |
-| `c2lynx/adsb/v1/pi5-adsb-01/health` | ADS-B service | [verified: health-2026-11-10.jsonl] |
+| `cuas/devices/PI5-ADSB-01/data` | ADS-B service | [verified: QoS 1 PUBACK Success on the command center broker, 2026-11-30] |
+| `cuas/devices/PI5-ADSB-01/health` | ADS-B service (retained) | [verified: same test] |
+| `c2lynx/adsb/v1/pi5-adsb-01/{aircraft,health}` | ADS-B service until mid-November | no longer used |
 | `cuas/espacio-aereo`, `cuas/espacio-aereo_health` | ADS-B service (same source_id) | [verified: same captures] — second namespace, origin unexplained |
 - Proposed (not decided): RID output namespace `c2lynx/rid/v1/<node_id>/{uas,health}` mirroring the ADS-B one.
+- Command-center broker permissions [verified: 2026-11-30]: each sensor needs **its own account with publish rights on
+  `cuas/devices/<serial>/#`**. The "external access" accounts the command center hands out (e.g. for AI clients) are
+  read-only on its UXV topics (`<uxv serial>/#`) and may publish only to `<uxv serial>/detections`; publishing sensor data
+  with one is refused (`Not authorized` on a QoS 1 PUBACK). With QoS 0 that refusal is silent: the sensor logs
+  `sent: true` while nothing arrives — verify a new account with one QoS 1 publish.
+- The command center's own UXV topics use `<serial>/…` without the `cuas/devices/` prefix; our `cuas/devices/<serial>/…`
+  topics are accepted as they are.
 
 ## SAPIENT connections (target)
 - Each sensor is its own SAPIENT node with its own connection (decision: option A, see `sapient.md`).

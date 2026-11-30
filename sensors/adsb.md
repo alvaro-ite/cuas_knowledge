@@ -39,9 +39,19 @@ the `c2lynx/adsb/v1/...` topics below are from the 2026-11-10 captures and no lo
 ## HTTP channels on the Pi (besides MQTT and SAPIENT)
 - POST: `log_uploader.py` uploads `{"health": [...], "data": [...]}` log lines (`attempted_at`, `topic`, `sent`, `payload`)
   every 30 min to the command center's `/api/cuas/devices/logs/<serial>`; backlog resent in 30-min slices.
+  Since 2026-11-30 over **HTTPS (443)** to the internet-hosted command center; answers 201 [verified: uploader journal].
+  A 401 window is kept and resent after the login is fixed (verified the same day).
 - GET: `log_api.py` serves `/api/cuas/devices/logs?device=<serial>&since=…Z&until=…Z` (Basic auth, half-open window,
-  400 on any other parameter). Bind/port in `config.json` → `log_api` (on 2026-11-30: 127.0.0.1:8101, local only).
-  Interface details: Pi repo `docs/CONNECTION.md`.
+  400 on any other parameter). Bound to 127.0.0.1:8101; the command center calls it through **sensor-hub** (Pi :8090,
+  `sensor-hub` repo), which forwards the request and its login unchanged. Interface details: Pi repo `docs/CONNECTION.md`.
+
+## Logins and where they live (Pi repo; values never here)
+- MQTT publish: `pi-config/broker.json` → `publisher` (the sensor account `cuas_pi5adsb01`, publish rights on
+  `cuas/devices/PI5-ADSB-01/#`). HTTP POST: `broker.json` → `log_upload` (falls back to `publisher`).
+  GET logs: `broker.json` → `log_api` (falls back to `cuas_<serial>` / `c2lynx_<serial>`). All applied by `./update`,
+  which writes `credentials.env`; services read it at start. `log_api` keys in `config.json` are ignored.
+- MQTT transport: plain `mqtt://…:1883` (`tls: false`). Switching to TLS = port 8883 + `tls: true`, `ca_file: null`
+  (public certificate) — pending the command center's OK.
 
 ## Observed data [verified: received-2026-11-10.jsonl, health-2026-11-10.jsonl]
 - Aircraft topic `c2lynx/adsb/v1/pi5-adsb-01/aircraft`; envelope fields `kind`, `source_id`, `sent_at`.
