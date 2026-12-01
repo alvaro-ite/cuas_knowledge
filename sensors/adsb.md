@@ -50,8 +50,9 @@ the `c2lynx/adsb/v1/...` topics below are from the 2026-11-10 captures and no lo
   `cuas/devices/PI5-ADSB-01/#`). HTTP POST: `broker.json` → `log_upload` (falls back to `publisher`).
   GET logs: `broker.json` → `log_api` (falls back to `cuas_<serial>` / `c2lynx_<serial>`). All applied by `./update`,
   which writes `credentials.env`; services read it at start. `log_api` keys in `config.json` are ignored.
-- MQTT transport: plain `mqtt://…:1883` (`tls: false`). Switching to TLS = port 8883 + `tls: true`, `ca_file: null`
-  (public certificate) — pending the command center's OK.
+- MQTT transport: **`mqtts://…:8884`** since 2026-12-01 (`broker.json`: `port: 8884`, `tls: true`, `ca_file: null` =
+  system roots, ISRG Root X1/X2 present; hostname checked; NTP synced via systemd-timesyncd). QoS 1 PUBACK Success on
+  data and health over TLS [verified: Pi 2026-12-01]. No code change was needed (`main.py` calls `tls_set()` when `tls`).
 
 ## Observed data [verified: received-2026-11-10.jsonl, health-2026-11-10.jsonl]
 - Aircraft topic `c2lynx/adsb/v1/pi5-adsb-01/aircraft`; envelope fields `kind`, `source_id`, `sent_at`.

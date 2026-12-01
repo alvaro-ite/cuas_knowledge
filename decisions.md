@@ -2,6 +2,7 @@
 
 Format: `YYYY-MM-DD – topic – decision/status – source`
 
+- 2026-12-01 – Sensor MQTT moved to TLS – command center asked for mqtts on 8884 (server-only TLS, Let's Encrypt, same login/topics, no pinning). ADS-B Pi switched by config only; connected and QoS 1 PUBACK Success over TLS. Dronetag Scout must be switched in its own panel (port 8884, TLS on, host name) — pending. – Pi journal + broker test.
 - 2026-11-30 – GET logs logins – the C2's GET-logs login is checked by each sensor, never by sensor-hub (no credentials in the hub). Both sensors still use the default `cuas_<serial>` / `c2lynx_<serial>`. To change: ADS-B `broker.json` → `log_api` + `./update` (writes LOG_API_USERNAME/PASSWORD into credentials.env); Scout `config/service.json` → `logs_api` + `make restart`. Hub needs no change; the C2 must be given the new logins. – sensor-hub, Raspberry_FlightRadar, DroneTag_Integration repos.
 - 2026-11-30 – sensor-hub – single GET-logs entry point on the Pi :8090, routing by `device` to each sensor's 127.0.0.1:81xx logs API (ADR 0001 in the sensor-hub repo, accepted 2026-11-24); working for `PI5-ADSB-01` and `D189C831D0375A719A`. – sensor-hub repo.
 - 2026-11-30 – Scout log upload vs internet C2 – scout-logs-uploader now targets the internet-hosted command center (HTTPS) and gets **401** on every attempt (3/3, 11:37 UTC); backlog kept and retried each cycle. Needs a C2-issued login for the Scout serial. – scout-gateway uploader journal.

@@ -15,8 +15,13 @@
 ## Network
 - Sensors, Pi and test PC are on a **local network (LAN)**. Since 2026-11-30 the command center (c2lynx) is on the
   internet; the Pi reaches it outbound through the office router.
-- Command-center ports as seen from the Pi network [verified: connect tests 2026-11-30]: MQTT **1883 plain** (in use),
-  8883 MQTT over TLS (valid public certificate, offered, not used yet), HTTPS **443** for the log upload (URL without port).
+- Command-center ports as seen from the Pi network: MQTT over TLS **8884** for sensors (in use since 2026-12-01,
+  server-only TLS with a Let's Encrypt certificate, user/password unchanged, TLS 1.3) [verified: Pi 2026-12-01];
+  plain 1883 was used 2026-11-30 and is being retired; 8883 = the DJI broker, not for sensors; HTTPS **443** for the
+  log upload (URL without port).
+- Sensor TLS rules from the command center: trust the ISRG Root X1 (and X2) root only — never pin the server or
+  intermediate certificate (renewed every 60–90 days); connect by host name (SNI, the IP fails); clock NTP-synced before
+  connecting; TLS ≥ 1.2. Linux sensors already have the roots in /etc/ssl/certs.
   Port 8090 on the command center is filtered from the Pi network (timeouts) — do not use it.
 - Inbound (command center → Pi GET logs): sensor-hub on the Pi :8090 is LAN-only; how the internet-hosted C2 reaches it
   (port forward, VPN, Tailscale) is an open question.
