@@ -14,6 +14,7 @@ Each code repo stays independent; only knowledge lives here.
 | `sapient.md` | SAPIENT (BSI Flex 335 v2.0) facts we verified, server and sensor behaviour contract, open questions |
 | `test-harness.md` | Dstl Test Harness v5.2.4: constraints, TCP topology, how we use it |
 | `sapient-sensor-node.md` | building a sensor node that connects to our harness: ports, session, validation rules, acceptance test |
+| `fusion-hub.md` | our own SAPIENT fusion hub (repo `sapient_hub`): port, what to take from the harness, what to avoid, test partners |
 | `sensors/scout.md` | Dronetag Scout: outputs, observed data, SAPIENT drop issue |
 | `sensors/adsb.md` | existing ADS-B service on the Pi, observed data, plan for its SAPIENT node |
 | `decisions.md` | dated decision and status log (newest first) |
@@ -28,10 +29,10 @@ Each code repo stays independent; only knowledge lives here.
 4. Don't put code, credentials, IPs of production systems or secrets here. Describe interfaces, not implementations.
 5. Keep files short. Remove facts that are no longer true (and note it in `decisions.md`).
 
-## Current status (2026-11-30)
+## Current status (2026-12-03)
 - Scout → MQTT and HTTP: working, continuous detections; HTTP data URL still misconfigured in the Scout; Scout log upload to the internet C2 fails with 401 (`sensors/scout.md`, `decisions.md`).
 - Scout → SAPIENT: works end to end through the Dstl harness; DetectionReports only while the drone moves → static drones are not reported. Confirmation pending (`sensors/scout.md`).
-- Own SAPIENT fusion-node server: being built on the PC agent.
+- Own SAPIENT fusion hub: repo `sapient_hub` (GitHub `alvaro-ite/Sapient-Hub`), started 2026-12-01, written by the user with Claude coaching; lessons 0–9 done (registration, sessions, heartbeat, tracks, status task, validation), logging next (`fusion-hub.md`).
 - ADS-B SAPIENT node on the Pi: enabled; accepted by the harness on TCP :14101 (2026-11-30), stopped after a network stall hit the harness burst bug (`sensors/adsb.md`, `test-harness.md`).
 - Dstl Test Harness: installed and working without PostgreSQL, with a logging tap per sensor (`test-harness.md`).
 - GET logs: sensor-hub on the Pi :8090 routes the C2's pull to ADS-B and Scout; both on default logins; reachability from the internet C2 open (`system-overview.md`).

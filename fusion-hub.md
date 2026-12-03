@@ -1,0 +1,79 @@
+# Our SAPIENT fusion hub (`sapient_hub` repo)
+
+Our own fusion-node server: sensors (Scout, ADS-B node, simulators) connect to it as TCP clients; it acknowledges,
+tracks and tasks them, and later fuses their tracks. Behaviour contract: `sapient.md` → "Contract: our SAPIENT server".
+Repo `repositories/sapient_hub` (sibling of this repo; GitHub `alvaro-ite/Sapient-Hub`), Python asyncio, **written by the user with Claude coaching**
+(rules and lesson progress in that repo's `CLAUDE.md` and `LESSONS.md`). Started 2026-12-01.
+
+## Identity
+- Hub node_id (sent as `node_id` in its RegistrationAck and later tasks): `07760ef5-92c6-4d90-8f10-596492f715fc`
+  [decision 2026-12-02, fixed in `src/definitions.py`]. Accepts every Registration for now (like the harness DMM).
+- Session rule [decision 2026-12-02]: a sensor must send a Registration **on every new TCP connection**; reports whose
+  node_id did not register on that same connection are ignored and answered with a SAPIENT Error. A new Registration with the
+  same node_id replaces the previous session (last one wins).
+- Liveness rule [decision 2026-12-02]: a node is marked stale when no StatusReport has arrived for more than 2 × the
+  `status_interval` declared in its Registration (`STALE_FACTOR`), measured with the hub's own receive clock; a new
+  StatusReport makes it active again. Stale nodes are only marked, not disconnected. Scout (declares 60 s, sends every
+  10 s) therefore goes stale only after 120 s of silence.
+- Validation rule [decision 2026-12-02]: every decoded message is checked against the proto options (`is_mandatory`,
+  `is_uuid`, `is_ulid` on fields, `is_mandatory` on oneofs, recursively); problems are logged and returned in one SAPIENT Error (`packet` = received bytes,
+  `destination_id` = sender's node_id) and the message is still processed. Undecodable bytes: Error + skip, connection
+  kept. Coverage on the harness validator test vectors: 38/38 valid pass, 183/193 invalid caught; the 10 left break
+  hand-written harness C# rules (ICD version text, manufacturer/model, dependant_nodes, follow_object_id, …) [verified: sapient_hub src/check_testdata.py, 2026-12-02].
+- Track rule [decision 2026-12-02]: one track per `(node_id, object_id)`, latest detection wins; a track is dropped
+  10 s after its last update (`TRACK_TIMEOUT`). Only StatusReports count as heartbeats, detections do not.
+
+## Port
+- On the test PC: **14200** [decision 2026-12-01], clear of the harness (14000–14007, 12002–12003) and the taps (14100/14101),
+  so harness and hub can run side by side. A Python firewall rule is needed per python.exe path (venv) for LAN sensors.
+- The `system-overview.md` proposal of 14001 (Scout only changes IP) applies to a hub deployed where no harness runs.
+
+## What to take from the Dstl harness (paths relative to the harness repo) [verified: harness code, 2026-12-01]
+| need | where |
+|---|---|
+| message definitions | `SapientServices/sapient_msg/bsi_flex_335_v2_0/*.proto` + `sapient_msg/proto_options.proto` (copy with folder layout; Apache-2.0) |
+| machine-readable field rules | `proto_options.proto` options on fields: `is_mandatory`, `is_uuid`, `is_ulid`, `is_time` |
+| framing | `SapientServices/SocketCommsCommon.cs`: 4-byte little-endian int32 length + protobuf |
+| validation rules | `SapientServices/Data/Validation/*.cs` (Main, Registration, DetectionReport, StatusReport, Task, TaskAck; taxonomy in `CommonValidator.cs`) |
+| validator test vectors | `SapientServicesValidator.UnitTests/True/` (38 valid) and `False/` (193 invalid, named after the broken rule) |
+| what a fusion node does on each message | `SapientDmmSimulator/.../TaskForm.cs` `DataCallback`, `GenerateRegistrationAck` (own node_id, destination_id = sensor node_id, fresh timestamp; it always accepts) |
+| task encodings | `SapientDmmSimulator/.../Default.Task.*.json`, `Default.RegistrationAck.json` |
+| session rules | `SapientDataAgent/.../Common/SapientDataAgentClientProtocol.cs` (reports only after Registration; ULID report_id) |
+| routing tasks/errors to a sensor | `Common/DmmDataAgentTaskingProtocol.cs` (by `destination_id`); who may task: `TaskPermissions.cs` |
+| Error reply pattern | `SapientServices/ClientBase.cs` `PublishErrorMessage` |
+
+## What not to copy
+- The receive loop (`SapientServerClientHandler.cs`, `SapientClient.cs`) + `ByteDataMessageBuilder.cs`: burst bug, see
+  `test-harness.md`. Read exactly 4 bytes, then exactly N; cap N; close the connection on a bad length.
+- `NotEmpty` checks that reject a legitimate numeric 0.
+- Database layer, WinForms GUIs, the one-sensor-per-agent split, the dependency on the Windows locale.
+
+## Sensor behaviour the hub must tolerate [verified: tap captures, see sensors/*.md]
+- Scout: status every 10 s while declaring 60 s; always INFO_NEW; SYSTEM_GOODBYE + reconnect on every settings save;
+  clock ~1.9 s ahead; detections only while the target moves.
+- ADS-B node: sent its 14-min backlog at once after a network stall (2026-11-30); the Pi now drops the connection on a
+  stall and re-registers instead (`decisions.md`), but any sensor may still deliver several messages in one TCP read.
+
+## Test partners on the test PC
+- ASM simulator (deployed harness `ASM1\SapientAsmSimulator.exe <port> <node_id>`): connects to 127.0.0.1 (its config
+  `SapientDataAgentAddress`); pass a UUID as node_id because its default `FixedASMId` is a ULID [verified: app.config, Program.cs].
+  Answers every task with a `Default.TaskAck.*.json`, including NotSupported/Unknown.
+  A Task with `command.request = "Status"` (plus task_id ULID and `control = CONTROL_START`, nothing else) makes it send a
+  StatusReport and a TaskAck with our task_id, TASK_STATUS_ACCEPTED, reason "Request status task was accepted." within
+  ~0.2 s, in either order; an unknown request string gets TASK_STATUS_REJECTED "Unknown task request type."
+  [verified: run against sapient_hub 2026-12-02; TaskMessage.cs, TaskAckGenerator.cs, Default.TaskAck.Request.*.json].
+  It is a WinForms window: connects on start, but sends Registration / StatusReport / DetectionReport only when their
+  buttons (or "Loop" checkboxes) are clicked; its log says "Send ... Succeeded" even if the server already closed the
+  socket (the error only shows on the next send) [verified: ClientForm.cs, run against sapient_hub 2026-12-01].
+  Its locations (status node_location, detections) declare `LOCATION_COORDINATE_SYSTEM_UTM_M` + zone 30U but carry
+  x=51.1739726374, y=-1.82237671048 (lat/lon-like values); status_interval 5 s is declared in its Registration
+  [verified: decoded by sapient_hub 2026-12-02, ASM1/Default.*.json].
+  Its detections all carry the same fixed location from `Default.DetectionReport.json`, and in the deployed ASM1 config
+  (`SapientASMsimulator.dll.config` `IndividualDetectionIDs = True`) **every detection gets a new object_id**, so a track
+  table sees one new track per detection. With `False`, each Send Detection click (or each Loop run) keeps one object_id
+  for its detections; there is no UI toggle [verified: DetectionGenerator.cs `GenerateDetections`, AsmMainProcess.cs:217].
+  That config file is not tracked by the harness git repo. The window's detection-loop interval box is in
+  **milliseconds** (default 100 → 10 detections/s, `Thread.Sleep`), unlike the status loop box (seconds)
+  [verified: ClientForm.Designer.cs `DetectionTime.Text = "100"`, DetectionGenerator.cs].
+- SapientTap in front of the hub as an independent decoder: `--listen 0.0.0.0:14102 --upstream 127.0.0.1:14200` [inferred: not run yet].
+- Real Scout and ADS-B node: change their SAPIENT target to the PC's LAN IP and port 14200.

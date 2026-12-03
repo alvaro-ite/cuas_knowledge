@@ -5,7 +5,7 @@
 |---|---|---|---|
 | Dronetag Scout | field, LAN | Remote ID receiver (BT4/5 LR, Wi-Fi Beacon/NAN) | outputs: MQTT, HTTP, SAPIENT (also Cloud v2, TAK, FlytBase, SafeSky — not used) |
 | ADS-B service | Raspberry Pi (`pi5-adsb-01`) | readsb + own MQTT publisher | existing, independent service [verified: health capture 2026-11-10] |
-| Scout gateway / SAPIENT server | PC agent's repo | receives Scout data; SAPIENT fusion-node server for testing | in development |
+| SAPIENT fusion hub | test PC, repo `sapient_hub` | our SAPIENT fusion-node server; sensors connect on :14200 | started 2026-12-01, see `fusion-hub.md` |
 | sensor-hub | Raspberry Pi (same Pi), repo `sensor-hub` | single C2 entry point for GET logs on `0.0.0.0:8090`; routes `?device=<serial>` to that sensor's logs API (127.0.0.1:81xx) per `config/sensors.json` | working: `PI5-ADSB-01` → :8101, `D189C831D0375A719A` → :8102 [verified: repo, 2026-11-30] |
 | scout-gateway | Raspberry Pi (same Pi as ADS-B), repo `DroneTag_Integration` | receives Scout MQTT (own Mosquitto :1884) + HTTP (:8095), raw logs, status page :8096, logs API 127.0.0.1:8102 behind sensor-hub :8090, log upload to C2 every 30 min | adapter/dedup/C2 publishing not started [verified: repo, 2026-11-30] |
 | ADS-B SAPIENT node | Pi agent's repo | turns ADS-B data into a SAPIENT sensor node | starting |

@@ -44,7 +44,7 @@ sensor sends periodic StatusReports (heartbeat) and DetectionReports → fusion 
 The Scout sends detections without any start Task. Harness `Request.Start`/`Stop` tasks are `command.request` "Start"/"Stop"
 with `control: CONTROL_START` [verified: Default.Task.Request.*.json].
 
-## Contract: our SAPIENT server (fusion-node side, PC agent)
+## Contract: our SAPIENT server (fusion-node side; being built in repo `sapient_hub`, see `fusion-hub.md`)
 - TCP server, many clients on one port; identify nodes by `node_id`, not IP.
 - Per-connection session: CONNECTED → REGISTERED → ACTIVE → CLOSED. Reply RegistrationAck with
   `destination_id` = sensor's node_id. Re-registration of a known node_id replaces the old session.
@@ -52,7 +52,7 @@ with `control: CONTROL_START` [verified: Default.Task.Request.*.json].
 - Validates with the proto options; never drops a message for being invalid, logs it.
 - Can send Task on demand (start/stop/status/registration requests) and logs TaskAck.
 - Logs raw bytes per connection + decoded JSONL per message.
-- Listening port / our node_id / bind address: TBD by the PC agent → record here when fixed.
+- Listening port on the test PC: 14200, bind 0.0.0.0; hub node_id in `fusion-hub.md` → Identity [decision 2026-12-02].
 
 ## Contract: our SAPIENT sensor nodes (Scout via its native output; ADS-B node on the Pi)
 - TCP client to the fusion node; reconnect with backoff; re-register after every reconnect.
