@@ -29,10 +29,10 @@ Each code repo stays independent; only knowledge lives here.
 4. Don't put code, credentials, IPs of production systems or secrets here. Describe interfaces, not implementations.
 5. Keep files short. Remove facts that are no longer true (and note it in `decisions.md`).
 
-## Current status (2026-12-03)
+## Current status (2026-12-09)
 - Scout → MQTT and HTTP: working, continuous detections; HTTP data URL still misconfigured in the Scout; Scout log upload to the internet C2 fails with 401 (`sensors/scout.md`, `decisions.md`).
 - Scout → SAPIENT: works end to end through the Dstl harness; DetectionReports only while the drone moves → static drones are not reported. Confirmation pending (`sensors/scout.md`).
-- Own SAPIENT fusion hub: repo `sapient_hub` (GitHub `alvaro-ite/Sapient-Hub`), started 2026-12-01, written by the user with Claude coaching; lessons 0–9 done (registration, sessions, heartbeat, tracks, status task, validation), logging next (`fusion-hub.md`).
+- Own SAPIENT fusion hub: repo `sapient_hub` (GitHub `alvaro-ite/Sapient-Hub`), started 2026-12-01, written by the user with Claude coaching; lessons 0–10 done (registration, sessions, heartbeat, tracks, status task, validation, connection hygiene, JSONL logging); next: real sensors over the LAN; no Scout/ADS-B fusion (different targets) (`fusion-hub.md`).
 - ADS-B SAPIENT node on the Pi: enabled; accepted by the harness on TCP :14101 (2026-11-30), stopped after a network stall hit the harness burst bug (`sensors/adsb.md`, `test-harness.md`).
 - Dstl Test Harness: installed and working without PostgreSQL, with a logging tap per sensor (`test-harness.md`).
 - GET logs: sensor-hub on the Pi :8090 routes the C2's pull to ADS-B and Scout; both on default logins; reachability from the internet C2 open (`system-overview.md`).

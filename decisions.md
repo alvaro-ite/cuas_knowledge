@@ -2,6 +2,9 @@
 
 Format: `YYYY-MM-DD – topic – decision/status – source`
 
+- 2026-12-09 – SAPIENT fusion hub – lesson 10 done: every message in and out logged to `logs/sapient-YYYY-MM-DD.jsonl`, fields aligned with the Scout-gateway/ADS-B logs (fusion-hub.md log). Next: lesson 11, real sensors over the LAN. – sapient_hub src/hub.py.
+- 2026-12-09 – SAPIENT fusion hub – re-registration on a new connection closes the old connection; an invalid Registration is rejected (acceptance false + reasons, no session); a connection with no accepted Registration within 30 s is closed (fusion-hub.md identity/session rules). – sapient_hub src/hub.py.
+- 2026-12-09 – SAPIENT fusion hub – no fusion between Scout and ADS-B tracks: Scout = drone Remote ID, ADS-B = manned aircraft, never the same object; hub lesson 12 to be redefined. Next in the hub: loose ends (close the old connection on re-registration, reject invalid Registrations, timeout for connections that never register). – user decision, sapient_hub LESSONS.md.
 - 2026-12-02 – SAPIENT fusion hub – lesson 9 done: proto-option validator + SAPIENT Error replies, invalid messages still processed (fusion-hub.md validation rule); harness test vectors 38/38 valid pass, 183/193 invalid caught (rest = hand-written harness C# rules). – sapient_hub src/validation.py.
 - 2026-12-02 – SAPIENT fusion hub – lesson 8 done: hub sends a Request Status task (task_id = ULID generated with the standard library) after each Registration and matches the TaskAck by task_id; ASM simulator answers ACCEPTED in ~0.2 s (fusion-hub.md). A "Logs" request task (TaskAck associated_file URL, download over HTTP) was discussed and deferred, details in sapient_hub LESSONS.md. – sapient_hub src/hub.py.
 - 2026-12-02 – SAPIENT fusion hub – lesson 7 done: track table keyed (node_id, object_id), dropped 10 s after the last update (fusion-hub.md track rule). – sapient_hub src/hub.py.

@@ -1,16 +1,25 @@
 # Our SAPIENT fusion hub (`sapient_hub` repo)
 
 Our own fusion-node server: sensors (Scout, ADS-B node, simulators) connect to it as TCP clients; it acknowledges,
-tracks and tasks them, and later fuses their tracks. Behaviour contract: `sapient.md` → "Contract: our SAPIENT server".
+tracks and tasks them. No Scout/ADS-B fusion [decision 2026-12-09, user]: the Scout reports drones (Remote ID), the ADS-B
+node manned aircraft, so they never see the same object; fusion waits for a second sensor of the same kind. Behaviour contract: `sapient.md` → "Contract: our SAPIENT server".
 Repo `repositories/sapient_hub` (sibling of this repo; GitHub `alvaro-ite/Sapient-Hub`), Python asyncio, **written by the user with Claude coaching**
 (rules and lesson progress in that repo's `CLAUDE.md` and `LESSONS.md`). Started 2026-12-01.
 
 ## Identity
 - Hub node_id (sent as `node_id` in its RegistrationAck and later tasks): `07760ef5-92c6-4d90-8f10-596492f715fc`
-  [decision 2026-12-02, fixed in `src/definitions.py`]. Accepts every Registration for now (like the harness DMM).
+  [decision 2026-12-02, fixed in `src/definitions.py`]. A Registration that fails validation is rejected
+  (RegistrationAck `acceptance = false`, `ack_response_reason` = the problems, plus a SAPIENT Error) and gets no session
+  [decision 2026-12-09]; the ASM simulator ignores `acceptance`.
 - Session rule [decision 2026-12-02]: a sensor must send a Registration **on every new TCP connection**; reports whose
   node_id did not register on that same connection are ignored and answered with a SAPIENT Error. A new Registration with the
-  same node_id replaces the previous session (last one wins).
+  same node_id replaces the previous session (last one wins) and the hub closes the old connection [decision 2026-12-09].
+  A connection without an accepted Registration 30 s after connecting (`REGISTRATION_TIMEOUT`) is closed [decision 2026-12-09].
+- Log [decision 2026-12-09]: `logs/sapient-YYYY-MM-DD.jsonl` (UTC day) in the hub repo, one compact JSON line per message,
+  fields aligned with the Scout-gateway and ADS-B logs. Received: `received_at` (UTC ms, `Z`), `ingress: "sapient"`,
+  `kind` (SAPIENT content type), `source` (sender node_id), `remote` (`ip:port`), `length`, `payload` (proto field
+  names), `problems` (validation). Sent: `sent_at` (time of the attempt), `egress: "sapient"`, `kind`, `destination`,
+  `remote`, `length`, `payload`, `sent` (false if the write failed) [verified: sapient_hub src/hub.py, 2026-12-09].
 - Liveness rule [decision 2026-12-02]: a node is marked stale when no StatusReport has arrived for more than 2 × the
   `status_interval` declared in its Registration (`STALE_FACTOR`), measured with the hub's own receive clock; a new
   StatusReport makes it active again. Stale nodes are only marked, not disconnected. Scout (declares 60 s, sends every
@@ -72,6 +81,9 @@ Repo `repositories/sapient_hub` (sibling of this repo; GitHub `alvaro-ite/Sapien
   (`SapientASMsimulator.dll.config` `IndividualDetectionIDs = True`) **every detection gets a new object_id**, so a track
   table sees one new track per detection. With `False`, each Send Detection click (or each Loop run) keeps one object_id
   for its detections; there is no UI toggle [verified: DetectionGenerator.cs `GenerateDetections`, AsmMainProcess.cs:217].
+  Its **Send File** button sends any SAPIENT JSON file, but with `ValidationEnabled = True` (same config, default) it
+  refuses to send an invalid one ("Message was not sent." + reasons); set `False` to push invalid test vectors to a
+  server, then back to `True` [verified: run 2026-12-09, SapientServices/ClientBase.cs `Validate`].
   That config file is not tracked by the harness git repo. The window's detection-loop interval box is in
   **milliseconds** (default 100 → 10 detections/s, `Thread.Sleep`), unlike the status loop box (seconds)
   [verified: ClientForm.Designer.cs `DetectionTime.Text = "100"`, DetectionGenerator.cs].
