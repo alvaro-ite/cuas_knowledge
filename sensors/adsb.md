@@ -8,7 +8,13 @@ the `c2lynx/adsb/v1/...` topics below are from the 2026-11-10 captures and no lo
 ## SAPIENT node (implemented 2026-11-26; enabled and first run against the harness 2026-11-30)
 - Runs inside `main.py` (repo folder `sapient/`): every aircraft record and health message published on MQTT is
   also sent over SAPIENT, so content and timing match MQTT [verified: Raspberry_FlightRadar sapient/client.py].
-- node_id **`c6992234-fd97-4959-95c3-fd06f68be85a`** (fixed). Target: harness tap TCP :14101. Switch: `sapient.enabled`.
+- node_id **`c6992234-fd97-4959-95c3-fd06f68be85a`** (fixed). Target: harness tap TCP :14101 until 2026-12-10, since then
+  our hub (test PC :14200, `fusion-hub.md`). Switch: `sapient.enabled`.
+- Seen from the hub (2026-12-10): Registration (545 bytes) passes the hub's validator; a "Status" Task is answered with
+  a StatusReport and TaskAck **TASK_STATUS_COMPLETED** (no reason) in ~65 ms (the ASM simulator answers ACCEPTED).
+  Consecutive detections often repeat the same position (aircraft.json keeps the last fix), so a repeat is not a new
+  fix. Message timestamps agree with NTP; the hub PC's clock was the one off [verified: sapient_hub logs, w32tm].
+  Before 9b4abe0 the object_ids were time-based ULIDs (e.g. `01M9FM…`); from then on they start with `0000000000`.
 - Registration: NODE_TYPE_PASSIVE_RF / "ADS-B", status_interval 30 s (= real health cadence), commands: request
   "Registration" and "Status" only (others → TaskAck REJECTED).
 - DetectionReport: `id` = ICAO; `object_id` = ULID **derived from the ICAO address** (time part 0, rest from
@@ -17,7 +23,7 @@ the `c2lynx/adsb/v1/...` topics below are from the 2026-11-10 captures and no lo
   Records without position are skipped. StatusReport per health message, INFO_UNCHANGED when unchanged, node_location set.
 - Not queued while disconnected; after each RegistrationAck: last StatusReport + current aircraft once. GOODBYE on stop.
 - Config keys (Pi repo `pi-config/config.json`, applied with `./update`): `sapient.enabled`, `sapient.host`, `sapient.port`
-  (test PC tap :14101), `sapient.node_id`, `sapient.ack_timeout_seconds`, `sapient.reconnect_max_seconds`. Message
+  (hub on the test PC :14200 since 2026-12-10; harness tap :14101 before), `sapient.node_id`, `sapient.ack_timeout_seconds`, `sapient.reconnect_max_seconds`. Message
   contents: `sapient/messages.py`. Log of every message in and out: `logs/sapient-YYYY-MM-DD.jsonl` on the Pi.
 - Stall handling (since 2026-11-30): socket send buffer 16 KB (`sapient.send_buffer_bytes`) and TCP_USER_TIMEOUT 20 s
   (`sapient.stall_timeout_seconds`); a send blocked > 1 s also drops the connection. A stall therefore ends in

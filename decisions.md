@@ -2,6 +2,7 @@
 
 Format: `YYYY-MM-DD – topic – decision/status – source`
 
+- 2026-12-10 – Test PC clock / SAPIENT fusion hub – the test PC is not time-synced (w32tm "Local CMOS Clock"), 1.04 s slow; the NTP-synced ADS-B Pi's timestamps looked ~1 s in the future at the hub, and the Scout's "~1.9 s ahead" was measured against this PC. Hub logs now one folder per sensor (`logs/<node_id>/`). With the 10 s TRACK_TIMEOUT, 12 of 39 aircraft on 2026-12-10 were dropped and re-created during reception gaps (timeout under review). – w32tm, sapient_hub logs.
 - 2026-12-10 – ADS-B node → fusion hub – the Pi's SAPIENT target is the hub on :14200; registrations acked, hub Status tasks answered COMPLETED, no Errors (fusion-hub.md). Also recorded: SAPIENT vs MQTT content and cadence, RTL-SDR USB failure and missing DVB-driver blacklist on the Pi (sensors/adsb.md). – Pi logs + kernel journal.
 - 2026-12-10 – ADS-B SAPIENT object_id – derived from the ICAO address (deterministic ULID: time part 0 + 80 bits of SHA-256(node_id:ICAO)); same aircraft = same object_id across restarts and returns. Deviates from the generic contract "stable for the track's life" on purpose: one aircraft, one id. Fusion nodes must not read a time from it. – Raspberry_FlightRadar sapient/client.py.
 - 2026-12-09 – SAPIENT fusion hub – lesson 10 done: every message in and out logged to `logs/sapient-YYYY-MM-DD.jsonl`, fields aligned with the Scout-gateway/ADS-B logs (fusion-hub.md log). Next: lesson 11, real sensors over the LAN. – sapient_hub src/hub.py.

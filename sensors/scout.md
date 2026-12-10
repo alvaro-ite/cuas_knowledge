@@ -31,6 +31,8 @@
 - Saving settings in the Scout web UI → StatusReport `SYSTEM_GOODBYE`, disconnect, reconnect and re-register within ~50 ms (6 sessions seen).
 - Does not wait for a Task: detections flowed with only RegistrationAck sent to it.
 - Clock ~1.7–1.9 s ahead of the harness PC (RegistrationAck timestamp earlier than the Registration it answers).
+  Caveat: that PC's clock is not synchronised (w32tm "Local CMOS Clock") and was 1.04 s **slow** on 2026-12-10, so part
+  of this offset is the PC's; the Scout's true offset is unknown until measured against a synced clock [inferred].
 - DetectionReports come in pairs: aircraft (`Air vehicle` / `UAV rotary wing`, with enu_velocity, `id` = UAS ID) and
   control station (`EM transmitter` / `UAS control station`, no z, `associated_detection` SIBLING to the aircraft).
   object_ids are deterministic per object (syntactically valid ULIDs; the pair shares a suffix). Message timestamp = RID

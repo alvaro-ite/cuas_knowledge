@@ -15,7 +15,9 @@ Repo `repositories/sapient_hub` (sibling of this repo; GitHub `alvaro-ite/Sapien
   node_id did not register on that same connection are ignored and answered with a SAPIENT Error. A new Registration with the
   same node_id replaces the previous session (last one wins) and the hub closes the old connection [decision 2026-12-09].
   A connection without an accepted Registration 30 s after connecting (`REGISTRATION_TIMEOUT`) is closed [decision 2026-12-09].
-- Log [decision 2026-12-09]: `logs/sapient-YYYY-MM-DD.jsonl` (UTC day) in the hub repo, one compact JSON line per message,
+- Log [decision 2026-12-09; per-sensor folders 2026-12-10]: `logs/<node_id>/sapient-YYYY-MM-DD.jsonl` (UTC day) in the hub
+  repo — incoming lines in the sender's folder, outgoing in the destination's; a node_id that is not a valid UUID goes to
+  `logs/unknown/` (never untrusted text in a path). One compact JSON line per message,
   fields aligned with the Scout-gateway and ADS-B logs. Received: `received_at` (UTC ms, `Z`), `ingress: "sapient"`,
   `kind` (SAPIENT content type), `source` (sender node_id), `remote` (`ip:port`), `length`, `payload` (proto field
   names), `problems` (validation). Sent: `sent_at` (time of the attempt), `egress: "sapient"`, `kind`, `destination`,
@@ -31,10 +33,17 @@ Repo `repositories/sapient_hub` (sibling of this repo; GitHub `alvaro-ite/Sapien
   hand-written harness C# rules (ICD version text, manufacturer/model, dependant_nodes, follow_object_id, …) [verified: sapient_hub src/check_testdata.py, 2026-12-02].
 - Track rule [decision 2026-12-02]: one track per `(node_id, object_id)`, latest detection wins; a track is dropped
   10 s after its last update (`TRACK_TIMEOUT`). Only StatusReports count as heartbeats, detections do not.
+  The hub trusts the sensor's grouping: same `object_id` = same object. ADS-B object_ids are derived from the ICAO
+  address (`sensors/adsb.md`), so an ADS-B track is effectively per aircraft; the 10 s timeout still drops and re-creates
+  it during reception gaps (12 of 39 aircraft on 2026-12-10, gaps 13–31 s plus longer ones around reconnects)
+  [verified: sapient_hub logs 2026-12-10]; a longer or per-sensor timeout is under discussion.
 
 ## Port
 - On the test PC: **14200** [decision 2026-12-01], clear of the harness (14000–14007, 12002–12003) and the taps (14100/14101),
-  so harness and hub can run side by side. A Python firewall rule is needed per python.exe path (venv) for LAN sensors.
+  so harness and hub can run side by side. LAN sensors need an inbound firewall allow: the process that listens is the
+  **base** interpreter (`...\Python313\python.exe`), not `.venv\Scripts\python.exe` (a launcher that starts it)
+  [verified: Get-NetTCPConnection owner of :14200, 2026-12-10], so a per-program rule must name the base python.exe;
+  the hub uses a port rule "sapient_hub TCP 14200" (Domain, Private) instead. Local rules are active on the test PC.
 - The `system-overview.md` proposal of 14001 (Scout only changes IP) applies to a hub deployed where no harness runs.
 
 ## What to take from the Dstl harness (paths relative to the harness repo) [verified: harness code, 2026-12-01]
@@ -59,7 +68,10 @@ Repo `repositories/sapient_hub` (sibling of this repo; GitHub `alvaro-ite/Sapien
 
 ## Sensor behaviour the hub must tolerate [verified: tap captures, see sensors/*.md]
 - Scout: status every 10 s while declaring 60 s; always INFO_NEW; SYSTEM_GOODBYE + reconnect on every settings save;
-  clock ~1.9 s ahead; detections only while the target moves.
+  clock ~1.9 s ahead of the test PC (see the PC clock note below); detections only while the target moves.
+- Test PC clock: not synchronised (w32tm source "Local CMOS Clock"), 1.04 s slow vs time.windows.com on 2026-12-10;
+  the NTP-synced ADS-B Pi's timestamps arrived ~1.0 s "in the future" [verified: w32tm /stripchart, hub log]. Hub
+  timestamps (`received_at`, RegistrationAck/Task timestamps) carry this error until the PC is synced.
 - ADS-B node: sent its 14-min backlog at once after a network stall (2026-11-30); the Pi now drops the connection on a
   stall and re-registers instead (`decisions.md`), but any sensor may still deliver several messages in one TCP read.
 
