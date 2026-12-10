@@ -25,6 +25,26 @@ the `c2lynx/adsb/v1/...` topics below are from the 2026-11-10 captures and no lo
   reconnect (no periodic re-registration, by decision) [verified: client.py + test with a fake node that stops reading].
   Before this fix the kernel send buffer held the 14-min backlog of the first run and released it as one burst.
 
+## What SAPIENT carries compared with MQTT [verified: Pi logs 2026-12-10, sapient/messages.py]
+- Same trigger and same source records: each MQTT aircraft message with a position → one DetectionReport, each health
+  message → one StatusReport, at the same moment (2026-12-10 window: 347 MQTT aircraft with position → 355 reports;
+  122 health → 130 status; the extras are the current-state resend after each (re)registration and Status task answers).
+- Aircraft without position (Mode S only) are not sent over SAPIENT (938 of 1,285 aircraft messages that day).
+- Rate: at most one report per aircraft per second, only when readsb has something new (aircraft.json polled every 1 s);
+  well-received aircraft give ~1 Hz, poor reception leaves gaps of several seconds. No fixed-rate repeat, no `lost` state.
+- Content differs: speed/track are sent only as ENU velocity (m/s, omitted when speed is 0); other aircraft fields go
+  to object_info as text. StatusReport carries only system OK/WARNING, readsb and decoder state and node_location —
+  the MQTT health's system, radio, broker and counters are not sent. Edit `sapient/messages.py` to add more.
+
+## Receiver hardware (Pi) [verified: kernel log + readsb journal 2026-12-10]
+- 2026-12-10: the RTL-SDR stick failed to enumerate on USB 1-1 (`device descriptor read/64, error -110`,
+  `device not accepting address, error -62`) → readsb loops on `rtlsdr: no supported devices found`; only health
+  goes out (decoder down). Power was fine (`throttled=0x0`). Fix: reseat the stick, direct port, no hub/extension.
+- The DVB TV driver (`dvb_usb_rtl28xxu`, `rtl2832`, `rtl2832_sdr`) is **not blacklisted** on this Pi and grabbed the
+  stick at boot; it must be blacklisted (`/etc/modprobe.d/blacklist-rtl-sdr.conf`) or readsb can fail even with a
+  working stick.
+- After that unclean restart `logs/health-2026-12-10.jsonl` held 3 lines of null bytes; readers must skip unparsable lines.
+
 ## First harness run (2026-11-30)
 - Accepted (RegistrationAck 0.3–4 s); no Error messages ever returned [verified: logs/sapient-2026-11-30.jsonl].
 - Pi side of the 10:14 local stall: the TCP connection to the tap never closed (same socket 08:30 → 11:00+), 63 TCP

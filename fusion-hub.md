@@ -89,3 +89,6 @@ Repo `repositories/sapient_hub` (sibling of this repo; GitHub `alvaro-ite/Sapien
   [verified: ClientForm.Designer.cs `DetectionTime.Text = "100"`, DetectionGenerator.cs].
 - SapientTap in front of the hub as an independent decoder: `--listen 0.0.0.0:14102 --upstream 127.0.0.1:14200` [inferred: not run yet].
 - Real Scout and ADS-B node: change their SAPIENT target to the PC's LAN IP and port 14200.
+  ADS-B node: **done** — connected to the hub on :14200 since 2026-12-10 09:20 UTC; 6 sessions that day, every
+  Registration acked (`acceptance: true`), the hub sent a `request: "Status"` Task right after each ack and the node
+  answered TaskAck COMPLETED + a StatusReport; no Error messages [verified: Pi logs/sapient-2026-12-10.jsonl].
