@@ -2,6 +2,7 @@
 
 Format: `YYYY-MM-DD – topic – decision/status – source`
 
+- 2026-12-10 – ADS-B SAPIENT object_id – derived from the ICAO address (deterministic ULID: time part 0 + 80 bits of SHA-256(node_id:ICAO)); same aircraft = same object_id across restarts and returns. Deviates from the generic contract "stable for the track's life" on purpose: one aircraft, one id. Fusion nodes must not read a time from it. – Raspberry_FlightRadar sapient/client.py.
 - 2026-12-09 – SAPIENT fusion hub – lesson 10 done: every message in and out logged to `logs/sapient-YYYY-MM-DD.jsonl`, fields aligned with the Scout-gateway/ADS-B logs (fusion-hub.md log). Next: lesson 11, real sensors over the LAN. – sapient_hub src/hub.py.
 - 2026-12-09 – SAPIENT fusion hub – re-registration on a new connection closes the old connection; an invalid Registration is rejected (acceptance false + reasons, no session); a connection with no accepted Registration within 30 s is closed (fusion-hub.md identity/session rules). – sapient_hub src/hub.py.
 - 2026-12-09 – SAPIENT fusion hub – no fusion between Scout and ADS-B tracks: Scout = drone Remote ID, ADS-B = manned aircraft, never the same object; hub lesson 12 to be redefined. Next in the hub: loose ends (close the old connection on re-registration, reject invalid Registrations, timeout for connections that never register). – user decision, sapient_hub LESSONS.md.

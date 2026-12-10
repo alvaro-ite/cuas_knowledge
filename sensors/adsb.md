@@ -11,7 +11,8 @@ the `c2lynx/adsb/v1/...` topics below are from the 2026-11-10 captures and no lo
 - node_id **`c6992234-fd97-4959-95c3-fd06f68be85a`** (fixed). Target: harness tap TCP :14101. Switch: `sapient.enabled`.
 - Registration: NODE_TYPE_PASSIVE_RF / "ADS-B", status_interval 30 s (= real health cadence), commands: request
   "Registration" and "Status" only (others → TaskAck REJECTED).
-- DetectionReport: `id` = ICAO, one `object_id` ULID per aircraft while tracked, location LAT_LNG_DEG_M + WGS84_E
+- DetectionReport: `id` = ICAO; `object_id` = ULID **derived from the ICAO address** (time part 0, rest from
+  SHA-256(node_id:ICAO)), so the same aircraft always has the same object_id, also after restarts or long gaps (since 2026-12-10); location LAT_LNG_DEG_M + WGS84_E
   (z = altitude_geom_m), ENU velocity omitted when speed is 0, confidence 0.9, class `Air Vehicle`, rest in object_info.
   Records without position are skipped. StatusReport per health message, INFO_UNCHANGED when unchanged, node_location set.
 - Not queued while disconnected; after each RegistrationAck: last StatusReport + current aircraft once. GOODBYE on stop.
