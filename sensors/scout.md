@@ -25,9 +25,15 @@
 - SAPIENT TLS settings [verified: Scout settings page, labels reported by user 2026-12-15]: Secured (TLS on/off); Verify Server Cert (off = accept self-signed/expired); Verify Server Domain/IP (CN check); Server CA Certificate (PEM, overrides standard CAs); Client Certificate (PEM, "for client authentication"); Client Private Key (PEM); Client Key Password ("password for the client's private key"). So the password only unlocks the Scout's own key and is never sent: the Scout has **no way to send a login over SAPIENT**; it can authenticate only with a TLS client certificate. Not tested yet. Its Registration carries no envelope `additional_information` with the current settings [verified: sapient_hub logs, 2026-12-10].
 
 - Hub login (2026-12-15): the Scout now connects from 172.16.20.30 (was 192.168.1.55). Rejected at 14:41 UTC
-  (`Missing_Credentials`, before the whitelist); accepted via the hub's node_id whitelist at 15:20 UTC. Around then some
-  Scout TCP connections sent nothing for 30 s and were closed by the hub's registration timeout; cause unknown
-  [verified: sapient_hub log + console 2026-12-15; cause not investigated].
+  (`Missing_Credentials`, before the whitelist); accepted via the hub's node_id whitelist at 15:20 UTC.
+- **After the server drops the connection (hub restart 15:20:50 UTC), the Scout reconnects every ~30–60 s but sends
+  nothing at all** — no Registration, not even its 10 s StatusReports — so the hub's 30 s registration timeout closes
+  each attempt (5 silent connections seen, 15:21–15:27). Re-saving the Scout's SAPIENT settings in its web UI fixed it:
+  Registration at 15:28:06 UTC, accepted, StatusReports every 10 s again [verified: sapient_hub log + console;
+  settings save: user report]. So the Scout sends its Registration only when its SAPIENT output is (re)started, not on
+  an automatic reconnect [inferred from one occurrence]. Consequence: after every hub restart or network drop the
+  Scout stays out until someone saves its settings. Not yet reported to Dronetag. Open: does it send anything if the
+  server waits longer than 30 s?
 
 ## Observed SAPIENT behaviour [verified: SapientTap logs sapient_tap_20261126-110519/-123604.jsonl, harness PC]
 - Registration: NODE_TYPE_PASSIVE_RF / "RemoteID", icd "BSI Flex 335 v2.0", status_interval 60 s, mode "default",

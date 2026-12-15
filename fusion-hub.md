@@ -67,6 +67,8 @@ Repo `repositories/sapient_hub` (sibling of this repo; GitHub `alvaro-ite/Sapien
 - Database layer, WinForms GUIs, the one-sensor-per-agent split, the dependency on the Windows locale.
 
 ## Sensor behaviour the hub must tolerate [verified: tap captures, see sensors/*.md]
+- Scout: after a server-side drop (e.g. hub restart) it reconnects but stays silent, so it is closed by the registration
+  timeout again and again; only re-saving its SAPIENT settings makes it register (2026-12-15, sensors/scout.md).
 - Scout: status every 10 s while declaring 60 s; always INFO_NEW; SYSTEM_GOODBYE + reconnect on every settings save;
   clock ~1.9 s ahead of the test PC (see the PC clock note below); detections only while the target moves.
 - Test PC clock: was not synchronised (w32tm source "Local CMOS Clock"), 1.04 s slow vs time.windows.com on 2026-12-10;
