@@ -39,6 +39,10 @@ summarises it for our agents. Hub behaviour itself: `fusion-hub.md` and the hub 
 - Hub on 200: RegistrationAck `acceptance: true`, session tied to that `serial`. Anything else (other code, network
   error, > 5 s): RegistrationAck `acceptance: false` with a generic reason, **close the connection**, print a line
   `registro rechazado node_id=… motivo=<code>` (container output, for audit). Never accept "just in case".
+  Hub as built (2026-12-15): audit line is `Registration Rejected node_id=<id> motivo=<code>` (English, user's choice);
+  codes so far `Missing_Credentials` (no `cuas_…:…` text, backend not asked) and `401`; RegistrationAck reason always
+  "Authentication failed" [verified: sapient_hub src/hub.py]. Credential check runs locally for now (test user), the
+  backend call comes later.
 - The password is never written: `additional_information` replaced by `***` in the JSONL; never on screen or in errors.
 - Identity comes from the credential, never from what the Registration says about itself.
 - They also asked for: cut a sensor sending more than N messages/s and refuse sessions above M (N, M configurable).
