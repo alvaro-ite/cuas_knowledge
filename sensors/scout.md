@@ -24,6 +24,11 @@
 
 - SAPIENT TLS settings [verified: Scout settings page, labels reported by user 2026-12-15]: Secured (TLS on/off); Verify Server Cert (off = accept self-signed/expired); Verify Server Domain/IP (CN check); Server CA Certificate (PEM, overrides standard CAs); Client Certificate (PEM, "for client authentication"); Client Private Key (PEM); Client Key Password ("password for the client's private key"). So the password only unlocks the Scout's own key and is never sent: the Scout has **no way to send a login over SAPIENT**; it can authenticate only with a TLS client certificate. Not tested yet. Its Registration carries no envelope `additional_information` with the current settings [verified: sapient_hub logs, 2026-12-10].
 
+- Hub login (2026-12-15): the Scout now connects from 172.16.20.30 (was 192.168.1.55). Rejected at 14:41 UTC
+  (`Missing_Credentials`, before the whitelist); accepted via the hub's node_id whitelist at 15:20 UTC. Around then some
+  Scout TCP connections sent nothing for 30 s and were closed by the hub's registration timeout; cause unknown
+  [verified: sapient_hub log + console 2026-12-15; cause not investigated].
+
 ## Observed SAPIENT behaviour [verified: SapientTap logs sapient_tap_20261126-110519/-123604.jsonl, harness PC]
 - Registration: NODE_TYPE_PASSIVE_RF / "RemoteID", icd "BSI Flex 335 v2.0", status_interval 60 s, mode "default",
   TRACK_WITH_RE_ID, only command COMMAND_TYPE_REQUEST "Registration", region REGION_TYPE_IGNORE, config_data Dronetag/Scout.

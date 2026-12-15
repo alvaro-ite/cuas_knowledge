@@ -136,6 +136,8 @@ What a sensor must do to be accepted by the hub:
   never prints the password. Sensors must keep the credential out of git and out of their own logs.
 - A sensor that reconnects at once after a rejection loops; reconnect with backoff. Credentials are given to each
   sensor's operator directly, never written in this repo.
-- Sensors that cannot send it (Scout) are rejected with `Missing_Credentials` while the login is on; Scout login = TLS
-  client certificate, later (sensors/scout.md).
+- Node_id whitelist (since 2026-12-15, user decision): node_ids in `auth.NO_LOGIN_NODES` are accepted without a
+  credential (console `Login OK: <id> as whitelist`). Only entry: the Scout (cannot send a password; TLS client
+  certificate later). Risk accepted for the test phase: a node_id is not secret, so anyone sending the Scout's node_id
+  gets in without a password and can replace the real Scout (last-wins) [verified: Scout accepted 2026-12-15 15:20 UTC].
 
