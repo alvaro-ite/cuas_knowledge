@@ -22,7 +22,7 @@
   node_id `d05e1c85-95ce-55d5-9176-4813e8a43653`, constant across reconnects; name "Dronetag Scout D189C831D0375A719A",
   short_name "SCOUT-719A" [verified: Registration via SapientTap, 2026-11-26].
 
-- SAPIENT TLS: supported, with custom PEM certificates, a password field and a CA certificate [user, 2026-12-14]. Whether the password is a login sent to the server or the passphrase of a client key is not known yet (check the settings page / Dronetag docs). Not tested yet. The Scout settings have a password but no username field [user, 2026-12-15]. Its Registration carries no envelope `additional_information` with the current settings [verified: sapient_hub logs, 2026-12-10].
+- SAPIENT TLS settings [verified: Scout settings page, labels reported by user 2026-12-15]: Secured (TLS on/off); Verify Server Cert (off = accept self-signed/expired); Verify Server Domain/IP (CN check); Server CA Certificate (PEM, overrides standard CAs); Client Certificate (PEM, "for client authentication"); Client Private Key (PEM); Client Key Password ("password for the client's private key"). So the password only unlocks the Scout's own key and is never sent: the Scout has **no way to send a login over SAPIENT**; it can authenticate only with a TLS client certificate. Not tested yet. Its Registration carries no envelope `additional_information` with the current settings [verified: sapient_hub logs, 2026-12-10].
 
 ## Observed SAPIENT behaviour [verified: SapientTap logs sapient_tap_20261126-110519/-123604.jsonl, harness PC]
 - Registration: NODE_TYPE_PASSIVE_RF / "RemoteID", icd "BSI Flex 335 v2.0", status_interval 60 s, mode "default",
