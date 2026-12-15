@@ -119,3 +119,23 @@ Behind C2LYNX's nginx `stream` (c2lynx-sapient.md) every connection comes from n
 Sensors should log any Error they receive. Measured peaks the limits were sized from: Scout 274 messages in 60 s with
 one drone, ADS-B 78 (sensors/scout.md, sensors/adsb.md).
 
+## Sensor login (since 2026-12-15) [verified: sapient_hub src/auth.py, src/hub.py, simulator tests 2026-12-15]
+What a sensor must do to be accepted by the hub:
+- Put the credential in the Registration's **envelope** field `additional_information` (`SapientMessage` field 13, not
+  inside `registration`): `cuas_<serial>:<password>`. The hub splits at the **first** `:` (the password may contain
+  `:`); both parts must be non-empty and the text must start with `cuas_`. Only the Registration carries it.
+- Check: phase 1 (now) = a test-user table inside the hub; later C2LYNX's backend with the same answers
+  (`c2lynx-sapient.md`). Answers so far: accepted, or 401 (unknown user or wrong password). No node_id binding yet
+  (the backend's 409 comes later), so a credential is not tied to a node_id.
+- Rejected: RegistrationAck `acceptance: false`, reason always "Authentication failed", then the hub **closes the
+  connection**. Hub console audit line: `Registration Rejected node_id=<id> motivo=<code>`, codes `Missing_Credentials`
+  (no `cuas_…:…` text), `401`, `Invalid_Registration` (validation problems: an Error with the problems is sent first and
+  the ack lists them; also closed, even on a connection that was already registered).
+- Accepted: unchanged (ack `acceptance: true`, then a `request: "Status"` Task).
+- Secrets: the hub logs `additional_information` as `"***"` and an Error's `packet` as `"<N bytes>"` in its JSONL and
+  never prints the password. Sensors must keep the credential out of git and out of their own logs.
+- A sensor that reconnects at once after a rejection loops; reconnect with backoff. Credentials are given to each
+  sensor's operator directly, never written in this repo.
+- Sensors that cannot send it (Scout) are rejected with `Missing_Credentials` while the login is on; Scout login = TLS
+  client certificate, later (sensors/scout.md).
+

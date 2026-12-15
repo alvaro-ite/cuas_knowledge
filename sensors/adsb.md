@@ -31,6 +31,10 @@ the `c2lynx/adsb/v1/...` topics below are from the 2026-11-10 captures and no lo
   reconnect (no periodic re-registration, by decision) [verified: client.py + test with a fake node that stops reading].
   Before this fix the kernel send buffer held the 14-min backlog of the first run and released it as one burst.
 
+- **Login (next, 2026-12-15):** the hub now rejects a Registration without credential (`fusion-hub.md` → Sensor login).
+  The node must send `cuas_<serial>:<password>` in the Registration envelope's `additional_information`, keep it out of
+  git and out of `logs/sapient-*.jsonl` (`"***"`), and back off after a rejected ack. Username assumed
+  `cuas_PI5-ADSB-01` (C2LYNX's `cuas_<serial>` convention) [inferred]; test password given by the user, not stored here.
 - Reconnect storm seen at the hub: 61 Registrations from 192.168.1.87 in one minute (2026-12-10 14:05 UTC, a new connection every ~0.4 s, each accepted) and 16 on 2026-12-14 09:45 UTC [verified: sapient_hub logs]. Cause not known; one candidate is two ADS-B processes with the same node_id, each new Registration making the hub close the other's connection (last-wins), which then reconnects [inferred]. Peak rates on 2026-12-10 (poor-reception site, at most 4 aircraft in a minute): busiest 60 s = 60 reports for one aircraft (the 1 Hz design ceiling) and 78 messages in total.
 
 ## What SAPIENT carries compared with MQTT [verified: Pi logs 2026-12-10, sapient/messages.py]
