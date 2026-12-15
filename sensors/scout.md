@@ -22,6 +22,8 @@
   node_id `d05e1c85-95ce-55d5-9176-4813e8a43653`, constant across reconnects; name "Dronetag Scout D189C831D0375A719A",
   short_name "SCOUT-719A" [verified: Registration via SapientTap, 2026-11-26].
 
+- SAPIENT TLS: supported, with custom PEM certificates, a password field and a CA certificate [user, 2026-12-14]. Whether the password is a login sent to the server or the passphrase of a client key is not known yet (check the settings page / Dronetag docs). Not tested yet. The Scout settings have a password but no username field [user, 2026-12-15]. Its Registration carries no envelope `additional_information` with the current settings [verified: sapient_hub logs, 2026-12-10].
+
 ## Observed SAPIENT behaviour [verified: SapientTap logs sapient_tap_20261126-110519/-123604.jsonl, harness PC]
 - Registration: NODE_TYPE_PASSIVE_RF / "RemoteID", icd "BSI Flex 335 v2.0", status_interval 60 s, mode "default",
   TRACK_WITH_RE_ID, only command COMMAND_TYPE_REQUEST "Registration", region REGION_TYPE_IGNORE, config_data Dronetag/Scout.
@@ -32,7 +34,11 @@
 - Does not wait for a Task: detections flowed with only RegistrationAck sent to it.
 - Clock ~1.7–1.9 s ahead of the harness PC (RegistrationAck timestamp earlier than the Registration it answers).
   Caveat: that PC's clock is not synchronised (w32tm "Local CMOS Clock") and was 1.04 s **slow** on 2026-12-10, so part
-  of this offset is the PC's; the Scout's true offset is unknown until measured against a synced clock [inferred].
+  of this offset is the PC's. Against the synced PC on 2026-12-10 the Scout's timestamps were within ~0.1–0.15 s of
+  real time (PC 0.16 s slow at the time) → the Scout's clock is fine [verified: sapient_hub log + w32tm, 2026-12-10].
+- On our hub (2026-12-10): Registration passes the hub's validator; a "Status" Task is answered with TaskAck
+  **TASK_STATUS_REJECTED**, reason "Task not supported by Dronetag Scout" (~80 ms); StatusReports every 10 s
+  (SYSTEM_OK, INFO_NEW) [verified: sapient_hub logs/d05e1c85-…/sapient-2026-12-10.jsonl].
 - DetectionReports come in pairs: aircraft (`Air vehicle` / `UAV rotary wing`, with enu_velocity, `id` = UAS ID) and
   control station (`EM transmitter` / `UAS control station`, no z, `associated_detection` SIBLING to the aircraft).
   object_ids are deterministic per object (syntactically valid ULIDs; the pair shares a suffix). Message timestamp = RID
@@ -40,6 +46,8 @@
 - Detected drone ~32 km from the Scout's reported `node_location` while MQTT RSSI was −38…−54 dBm (noise floor −96)
   → the Scout's configured position is probably wrong [inferred].
 - MQTT `registration` field = drone maker/model lookup (e.g. DJI / M350 RTK), not SAPIENT [verified: MQTT log 2026-11-26].
+
+- Burst: 73 StatusReports within one second (2026-12-14 09:47:02 UTC, one connection), 79 in that minute — looks like a queued backlog flushed at once [inferred]. Detection rate with one drone: 166 reports per object in 79 s (2.1 Hz, drone and control station each); busiest 60 s: 134 per object, 274 messages in total (202 in the busiest calendar minute) [verified: sapient_hub log 2026-12-14].
 
 ## Health message [verified: scout-gateway logs, 2026-11-30]
 - Every ~10 s on both paths: `sn`, `timestamp` (epoch s), `receivers`, `last_observation`, `gnss_available`,
@@ -59,7 +67,7 @@
 - Test drone: UAS ID prefix `1581...` (likely DJI) received via `tech: WB` (likely Wi-Fi Beacon) [inferred].
   → iPhone RID apps (Bluetooth only on iOS) won't see it; use Android or a Bluetooth-emitting simulator for cross-checks.
 
-## Issue: SAPIENT output drops detections (cause narrowed, confirmation pending)
+## Issue: SAPIENT output drops detections (cause unknown; waiting for Dronetag since 2026-12-10)
 - Symptom: Registration/StatusReports arrive; few DetectionReports. The Scout's own per-protocol drop counter:
   SAPIENT keeps rising, MQTT constant → loss is inside the Scout's SAPIENT output path [verified: user, 2026-11-26].
 - Tested against the Dstl harness with SapientTap in front of it (2026-11-26):
@@ -72,9 +80,22 @@
     At 11:42 UTC MQTT showed the same drone continuously (speed 0.0, position identical to 7 decimals) and the Scout sent
     0 SAPIENT detections in the same seconds [verified: tap log -123604 vs MQTT log]. Positioned-but-static RID messages are
     therefore not sent; the rising drop counter is probably these [inferred].
-- Confirming test: move the drone (real GPS position change) and watch the tap: detections should start and stop with movement.
+- Same with our own hub (2026-12-10): Registration + StatusReports every 10 s arrive, 0 DetectionReports, while the
+  Scout's MQTT/HTTP outputs carry the drone [user report; hub log logs/d05e1c85-…]. So it does not depend on the server
+  (harness or hub) or on the hub's rejected Status task (no task was sent on 2026-11-26).
+- Movement test done (user, reported 2026-12-10): **still 0 SAPIENT detections while the drone moved** → the
+  "only while moving" explanation does not hold now (on 2026-11-26, 44 detections did arrive in movement bursts).
+  What changed since 2026-11-26 (settings, firmware, drone/RID technology) is not known [user report].
 - Impact: a hovering or landed-but-powered drone disappears from a SAPIENT C2 although the Scout still receives it.
-- If confirmed: ticket to Dronetag with per-protocol counters, firmware version, settings and the tap captures.
+- 2026-12-14: SAPIENT detections **did** arrive at the hub: 332 DetectionReports 08:12:26–08:13:45 UTC (166 drone +
+  166 control-station pairs, ~2.6 reports/s per object) while the drone sat almost still near the Scout (11 distinct
+  positions within a few metres, z 0.5–9 m) — so neither "only while moving" nor "never" holds; what changed is not
+  known [verified: sapient_hub logs/d05e1c85-…/sapient-2026-12-14.jsonl].
+- Drone `z` with datum WGS84_G was 0.5–9 m while the Scout's own node_location z is 566 m → the drone z looks like
+  height above take-off/ground, not geoid altitude [inferred]. Control-station reports carry no z and an
+  `associated_detection` SIBLING pointing to the drone's object_id; enu_velocity only on 5 of 166 drone reports.
+- Dronetag contacted by the user; waiting for their answer (2026-12-10). Evidence to give them: per-protocol counters,
+  firmware version, SAPIENT settings, tap captures (2026-11-26), hub per-sensor log + MQTT log of the same minutes.
 
 ## Questions for Dronetag
 Is there a setting to keep reporting stationary targets (minimum report rate / keep-alive)? Meaning of the drop counter;

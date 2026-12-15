@@ -32,11 +32,11 @@ Repo `repositories/sapient_hub` (sibling of this repo; GitHub `alvaro-ite/Sapien
   kept. Coverage on the harness validator test vectors: 38/38 valid pass, 183/193 invalid caught; the 10 left break
   hand-written harness C# rules (ICD version text, manufacturer/model, dependant_nodes, follow_object_id, …) [verified: sapient_hub src/check_testdata.py, 2026-12-02].
 - Track rule [decision 2026-12-02]: one track per `(node_id, object_id)`, latest detection wins; a track is dropped
-  10 s after its last update (`TRACK_TIMEOUT`). Only StatusReports count as heartbeats, detections do not.
+  10 s (60 s since 2026-12-10) after its last update (`TRACK_TIMEOUT`). Only StatusReports count as heartbeats, detections do not.
   The hub trusts the sensor's grouping: same `object_id` = same object. ADS-B object_ids are derived from the ICAO
   address (`sensors/adsb.md`), so an ADS-B track is effectively per aircraft; the 10 s timeout still drops and re-creates
   it during reception gaps (12 of 39 aircraft on 2026-12-10, gaps 13–31 s plus longer ones around reconnects)
-  [verified: sapient_hub logs 2026-12-10]; a longer or per-sensor timeout is under discussion.
+  [verified: sapient_hub logs 2026-12-10] → `TRACK_TIMEOUT` raised to **60 s** for all sensors [decision 2026-12-10].
 
 ## Port
 - On the test PC: **14200** [decision 2026-12-01], clear of the harness (14000–14007, 12002–12003) and the taps (14100/14101),
@@ -69,9 +69,10 @@ Repo `repositories/sapient_hub` (sibling of this repo; GitHub `alvaro-ite/Sapien
 ## Sensor behaviour the hub must tolerate [verified: tap captures, see sensors/*.md]
 - Scout: status every 10 s while declaring 60 s; always INFO_NEW; SYSTEM_GOODBYE + reconnect on every settings save;
   clock ~1.9 s ahead of the test PC (see the PC clock note below); detections only while the target moves.
-- Test PC clock: not synchronised (w32tm source "Local CMOS Clock"), 1.04 s slow vs time.windows.com on 2026-12-10;
+- Test PC clock: was not synchronised (w32tm source "Local CMOS Clock"), 1.04 s slow vs time.windows.com on 2026-12-10;
   the NTP-synced ADS-B Pi's timestamps arrived ~1.0 s "in the future" [verified: w32tm /stripchart, hub log]. Hub
-  timestamps (`received_at`, RegistrationAck/Task timestamps) carry this error until the PC is synced.
+  timestamps (`received_at`, RegistrationAck/Task timestamps) carried this error. Synced the same day (w32time peer
+  time.windows.com); still drifts ~0.16 s within 2 h between polls [verified: w32tm 2026-12-10].
 - ADS-B node: sent its 14-min backlog at once after a network stall (2026-11-30); the Pi now drops the connection on a
   stall and re-registers instead (`decisions.md`), but any sensor may still deliver several messages in one TCP read.
 
@@ -101,6 +102,20 @@ Repo `repositories/sapient_hub` (sibling of this repo; GitHub `alvaro-ite/Sapien
   [verified: ClientForm.Designer.cs `DetectionTime.Text = "100"`, DetectionGenerator.cs].
 - SapientTap in front of the hub as an independent decoder: `--listen 0.0.0.0:14102 --upstream 127.0.0.1:14200` [inferred: not run yet].
 - Real Scout and ADS-B node: change their SAPIENT target to the PC's LAN IP and port 14200.
+  Scout: **connected** to the hub since 2026-12-10 11:15 UTC (details `sensors/scout.md`); detections not yet seen.
   ADS-B node: **done** — connected to the hub on :14200 since 2026-12-10 09:20 UTC; 6 sessions that day, every
   Registration acked (`acceptance: true`), the hub sent a `request: "Status"` Task right after each ack and the node
   answered TaskAck COMPLETED + a StatusReport; no Error messages [verified: Pi logs/sapient-2026-12-10.jsonl].
+
+## DoS limits (since 2026-12-14) [verified: sapient_hub src/hub.py, src/definitions.py]
+What a sensor connecting to the hub must stay within (values in `definitions.py`, may change):
+- Message size ≤ 64 KB (length prefix above → connection closed); a body must arrive within 10 s of its length prefix.
+- At most 5 messages before the Registration is accepted (more → dropped; 10 → closed); Registration within 30 s.
+- Per registered node, per 60 s window (fixed, starts at its first message): 60 + 200 × its current tracks (tracks
+  counted up to 50). Over it: messages dropped silently (not logged), one SAPIENT Error "Rate limit exceeded: …"
+  per window; over 2 × the limit → connection closed; the count is per node_id, so reconnecting does not reset it.
+- At most 10 open connections per source IP and 50 in total (extra ones are closed at once, no reply).
+Behind C2LYNX's nginx `stream` (c2lynx-sapient.md) every connection comes from nginx's IP, so the per-IP cap must be raised or switched off there and `remote` in the hub log is nginx, not the sensor [inferred].
+Sensors should log any Error they receive. Measured peaks the limits were sized from: Scout 274 messages in 60 s with
+one drone, ADS-B 78 (sensors/scout.md, sensors/adsb.md).
+
