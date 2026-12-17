@@ -24,7 +24,22 @@ the `c2lynx/adsb/v1/...` topics below are from the 2026-11-10 captures and no lo
 - Not queued while disconnected; after each RegistrationAck: last StatusReport + current aircraft once. GOODBYE on stop.
 - Config keys (Pi repo `pi-config/config.json`, applied with `./update`): `sapient.enabled`, `sapient.host`, `sapient.port`
   (hub on the test PC :14200 since 2026-12-10; harness tap :14101 before), `sapient.node_id`, `sapient.ack_timeout_seconds`, `sapient.reconnect_max_seconds`. Message
-  contents: `sapient/messages.py`. Log of every message in and out: `logs/sapient-YYYY-MM-DD.jsonl` on the Pi.
+  contents: `sapient/messages.py`. Log of every message in and out: `logs/sapient/sapient-YYYY-MM-DD.jsonl` on the Pi.
+- Logs on the Pi (since 2026-12-17) [verified: Raspberry_FlightRadar main.py, sapient/client.py, Pi logs/ 2026-12-17]:
+  one folder per kind, one file per UTC day, kept 7 days (hourly purge): `logs/data/data-*.jsonl`,
+  `logs/health/health-*.jsonl` (line format unchanged: `attempted_at`, `topic`, `sent`, `payload`),
+  `logs/sapient/sapient-*.jsonl`. Older flat files (`logs/<kind>-*.jsonl`) were moved by hand into the folders; the
+  uploader and purge still also look for flat files (none left).
+  The SAPIENT log uses **the hub's line format** (fusion-hub.md → Log), so node and hub lines can be compared one by
+  one: in `{received_at, ingress:"sapient", kind, source, remote, length, payload, problems:[]}`, out `{sent_at,
+  egress:"sapient", kind, destination, remote, length, payload, sent}`; `length` = body without the 4-byte prefix,
+  `payload` = MessageToDict with proto field names, `problems` always `[]` (the node does not validate), `remote` null
+  on unsent lines while disconnected. Files before 2026-12-17 keep the old format (`attempted_at`, `direction`,
+  `sent`, `message`); the old-format part of 2026-12-17 was deleted. Readers changed: `log_uploader.read_lines` (also
+  used by the GET `log_api.py`) reads the folders; only tests read the SAPIENT log. Live: node logged the hub's Status
+  task with length 132 and its TaskAck with length 122, the same sizes as the hub's lines for such a task;
+  a same-task payload comparison against the hub's own lines is still to do. Login password: no hits in the new
+  logs or the journal (2026-12-17).
 - Stall handling (since 2026-11-30): socket send buffer 16 KB (`sapient.send_buffer_bytes`) and TCP_USER_TIMEOUT 20 s
   (`sapient.stall_timeout_seconds`); a send blocked > 1 s also drops the connection. A stall therefore ends in
   reconnect → Registration → current state once, never in a delayed backlog burst. Re-registration happens only after a

@@ -22,6 +22,7 @@ Repo `repositories/sapient_hub` (sibling of this repo; GitHub `alvaro-ite/Sapien
   `kind` (SAPIENT content type), `source` (sender node_id), `remote` (`ip:port`), `length`, `payload` (proto field
   names), `problems` (validation). Sent: `sent_at` (time of the attempt), `egress: "sapient"`, `kind`, `destination`,
   `remote`, `length`, `payload`, `sent` (false if the write failed) [verified: sapient_hub src/hub.py, 2026-12-09].
+  The ADS-B node writes the same line format since 2026-12-17 (sensors/adsb.md), so its log and the hub's compare line by line.
 - Liveness rule [decision 2026-12-02]: a node is marked stale when no StatusReport has arrived for more than 2 × the
   `status_interval` declared in its Registration (`STALE_FACTOR`), measured with the hub's own receive clock; a new
   StatusReport makes it active again. Stale nodes are only marked, not disconnected. Scout (declares 60 s, sends every
