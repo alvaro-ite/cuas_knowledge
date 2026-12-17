@@ -5,6 +5,11 @@ received by the hub's author the same day [doc: SAPIENT_DESIGN.md]. Status there
 section 5 of that file holds open questions for the hub's author. Their file wins on what C2LYNX decided; this file
 summarises it for our agents. Hub behaviour itself: `fusion-hub.md` and the hub repo's `docs/INTEGRATION.md`.
 
+## Scope (user, 2026-12-17)
+- The hub goes into the command center as a **communication module only, no sensor fusion**: SAPIENT hub as today,
+  login against the command-center database, StatusReports/DetectionReports out over MQTT. Reference for the
+  integrating agent: the hub repo's `docs/INTEGRATION.md` (being rewritten).
+
 ## What C2LYNX decided [doc: SAPIENT_DESIGN.md §1]
 - The hub runs as a separate service `sapient-bridge` next to C2LYNX (Docker, built on the server from a commit that
   passed **their** CI; their CI pulls the hub repo with a read-only deploy key and checks the output contract).
