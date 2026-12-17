@@ -8,7 +8,10 @@ summarises it for our agents. Hub behaviour itself: `fusion-hub.md` and the hub 
 ## Scope (user, 2026-12-17)
 - The hub goes into the command center as a **communication module only, no sensor fusion**: SAPIENT hub as today,
   login against the command-center database, StatusReports/DetectionReports out over MQTT. Reference for the
-  integrating agent: the hub repo's `docs/INTEGRATION.md` (being rewritten).
+  integrating agent: the hub repo's `docs/INTEGRATION.md` **version 2.0 (2026-12-17)**. The integrating agent builds
+  the backend login and the MQTT output at the hook points listed there; explicit per-sensor state events
+  (`cuas/devices/{serial}/status`, retained, plus a hub Last Will) are recommended instead of a fixed 60 s
+  "no signal" rule; how the module is delivered is left to the integrator [user, 2026-12-17].
 
 ## What C2LYNX decided [doc: SAPIENT_DESIGN.md §1]
 - The hub runs as a separate service `sapient-bridge` next to C2LYNX (Docker, built on the server from a commit that
